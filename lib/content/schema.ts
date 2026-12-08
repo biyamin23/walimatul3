@@ -9,11 +9,20 @@ const dateSchema = z
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
   }, "Tarikh tidak sah");
 
+/**
+ * Every link in invitation content ends up in an href or src on a public page,
+ * so only http(s) is allowed: z.url() alone accepts javascript: and data: URLs.
+ */
+export const httpUrl = z.url({
+  protocol: /^https?$/,
+  error: "Pautan mesti bermula dengan http:// atau https://",
+});
+
 export const venueSchema = z.object({
   name: z.string().min(1).max(120),
   address: z.string().min(1).max(300),
-  wazeUrl: z.url().optional(),
-  mapsUrl: z.url().optional(),
+  wazeUrl: httpUrl.optional(),
+  mapsUrl: httpUrl.optional(),
 });
 
 export const scheduleItemSchema = z.object({
@@ -43,16 +52,16 @@ export const contactSchema = z.object({
 });
 
 export const salamKautSchema = z.object({
-  qrImageUrl: z.url().optional(),
+  qrImageUrl: httpUrl.optional(),
   bankName: z.string().optional(),
   accountName: z.string().optional(),
   accountNumber: z.string().optional(),
 });
 
 export const extrasSchema = z.object({
-  musicUrl: z.url().optional(),
-  gallery: z.array(z.url()).max(40).default([]),
-  videoUrl: z.url().optional(),
+  musicUrl: httpUrl.optional(),
+  gallery: z.array(httpUrl).max(40).default([]),
+  videoUrl: httpUrl.optional(),
   salamKaut: salamKautSchema.optional(),
 });
 

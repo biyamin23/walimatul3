@@ -20,4 +20,12 @@ describe("location links", () => {
   it("prefers an explicit mapsUrl", () => {
     expect(mapsLink({ ...v, mapsUrl: "https://maps.app.goo.gl/x" })).toBe("https://maps.app.goo.gl/x");
   });
+  it("ignores a non-http(s) wazeUrl and builds the Waze link", () => {
+    expect(wazeLink({ ...v, wazeUrl: "javascript:alert(1)" })).toBe(wazeLink(v));
+    expect(wazeLink(v)).toMatch(/^https:\/\/waze\.com\/ul\?q=/);
+  });
+  it("ignores a non-http(s) mapsUrl and builds the Maps link", () => {
+    expect(mapsLink({ ...v, mapsUrl: "javascript:alert(1)" })).toBe(mapsLink(v));
+    expect(mapsLink(v)).toMatch(/^https:\/\/www\.google\.com\/maps\//);
+  });
 });

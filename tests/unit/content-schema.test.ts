@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invitationContentSchema } from "@/lib/content/schema";
+import { invitationContentSchema, type InvitationContent } from "@/lib/content/schema";
 import {
   longNamesContent,
   minimalContent,
@@ -48,5 +48,30 @@ describe("invitationContentSchema", () => {
       "2027-03-19",
       "2027-03-27",
     ]);
+  });
+
+  const BAD = "javascript:alert(1)";
+  const withVenue = (patch: object): InvitationContent => ({
+    ...sampleContent,
+    events: [{ ...sampleContent.events[0], venue: { ...sampleContent.events[0].venue, ...patch } }],
+  });
+  const withExtras = (patch: object): InvitationContent => ({
+    ...sampleContent,
+    extras: { ...sampleContent.extras, ...patch },
+  });
+
+  it.each<[string, InvitationContent]>([
+    ["venue.wazeUrl", withVenue({ wazeUrl: BAD })],
+    ["venue.mapsUrl", withVenue({ mapsUrl: BAD })],
+    ["extras.musicUrl", withExtras({ musicUrl: BAD })],
+    ["extras.gallery[]", withExtras({ gallery: ["https://example.com/a.jpg", BAD] })],
+    ["extras.videoUrl", withExtras({ videoUrl: BAD })],
+    ["extras.salamKaut.qrImageUrl", withExtras({ salamKaut: { qrImageUrl: BAD } })],
+  ])("rejects a javascript: URL in %s", (_field, content) => {
+    const result = invitationContentSchema.safeParse(content);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.message)).toContain(
+      "Pautan mesti bermula dengan http:// atau https://",
+    );
   });
 });
