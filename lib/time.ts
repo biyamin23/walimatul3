@@ -21,3 +21,11 @@ export function formatTarikhBM(date: string): string {
 export function weddingDateOf(content: InvitationContent): string {
   return content.events.map((e) => e.date).reduce((a, b) => (b < a ? b : a));
 }
+
+/** "16:00" → "4.00 petang": the 12-hour clock with the BM part of day, as printed on kad kahwin. */
+export function formatMasaBM(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  const part = h < 12 ? "pagi" : h < 14 ? "tengah hari" : h < 19 ? "petang" : "malam";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}.${String(m).padStart(2, "0")} ${part}`;
+}
