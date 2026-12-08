@@ -83,3 +83,16 @@ export const eyebrow =
 /** The "&" between the names, in the body face's italic: script ampersands are often illegible. */
 export const ampersand =
   "block font-(family-name:--font-body) text-[1.6rem] leading-[1.3] font-normal italic text-(--accent)";
+
+/**
+ * Name size for the cover, stepped down when the longest word is long, so
+ * "Muhammad" stays whole on a 360 px phone instead of breaking mid-word.
+ * Script faces are set larger (--display-scale) so every template's names
+ * carry the same weight. Literal class strings, for Tailwind's scanner.
+ */
+export function coverNameSize(names: readonly string[]): string {
+  const longest = Math.max(0, ...names.flatMap((n) => n.split(/\s+/)).map((w) => Array.from(w).length));
+  if (longest <= 6) return "text-[calc(clamp(2.6rem,15cqw,3.6rem)*var(--display-scale,1))]";
+  if (longest <= 8) return "text-[calc(clamp(1.9rem,11cqw,2.7rem)*var(--display-scale,1))]";
+  return "text-[calc(clamp(1.7rem,9.5cqw,2.3rem)*var(--display-scale,1))]";
+}

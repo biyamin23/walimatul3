@@ -11,6 +11,7 @@ import {
   Monogram,
   ampersand,
   coverAreaOf,
+  coverNameSize,
   coverSrcSet,
   eyebrow,
 } from "./Cover";
@@ -25,9 +26,6 @@ type Props = { content: InvitationContent; date: string; artwork: TemplateArtwor
  * area holds. `cqw` is the width of the wrapping container.
  */
 const HEIGHT = "max(100svh, 177.78cqw)";
-
-/** Script faces are set larger (--display-scale), so every template's names carry the same weight. */
-const nameSize = "text-[calc(clamp(2.6rem,15cqw,3.6rem)*var(--display-scale,1))]";
 
 function heroBox(artwork: TemplateArtwork): CSSProperties {
   const { top, bottom, side } = coverAreaOf(artwork);
@@ -44,6 +42,7 @@ export function Hero({ content, date, artwork }: Props) {
   // The hosting family's child is named first, as on a printed kad.
   const names = coupleNames(content);
   const monogram = coverAreaOf(artwork).monogram ?? true;
+  const nameSize = coverNameSize(names);
 
   if (artwork.cover) {
     // The cover is the largest paint: fetch it ahead of the stylesheet-discovered work.

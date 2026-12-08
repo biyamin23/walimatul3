@@ -10,7 +10,7 @@ export const FONT_CHOICES = [
   { key: "italianno", label: "Italianno", cssVar: "--font-italianno", role: "display", scale: 1.4 },
   { key: "amiri", label: "Amiri", cssVar: "--font-amiri", role: "both" },
   { key: "marcellus", label: "Marcellus", cssVar: "--font-marcellus", role: "display" },
-  { key: "bodoni-moda", label: "Bodoni Moda", cssVar: "--font-bodoni-moda", role: "display" },
+  { key: "bodoni-moda", label: "Bodoni Moda", cssVar: "--font-bodoni-moda", role: "display", scale: 0.92 },
   { key: "fraunces", label: "Fraunces", cssVar: "--font-fraunces", role: "display" },
   { key: "eb-garamond", label: "EB Garamond", cssVar: "--font-eb-garamond", role: "both" },
   { key: "jost", label: "Jost", cssVar: "--font-jost", role: "body" },

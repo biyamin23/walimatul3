@@ -3,7 +3,7 @@
 import { motion, type Transition } from "motion/react";
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { OpeningVariant, TemplateArtwork } from "@/lib/templates/types";
-import { CoverImage, KadFrame, ampersand, coverAreaOf, eyebrow } from "../sections/Cover";
+import { CoverImage, KadFrame, ampersand, coverAreaOf, coverNameSize, eyebrow } from "../sections/Cover";
 import { primaryButton, wrapAnywhere } from "../sections/ui";
 import { OPEN_EVENT, OPEN_MS } from "./constants";
 import { usePrefersReducedMotion } from "./shared";
@@ -70,12 +70,12 @@ export function Opening({ variant, coupleTitle, guestName, onOpen, artwork = {} 
         {/* Set like the hero: one name per line, the "&" between in italic. */}
         <p
           aria-hidden="true"
-          className={`mt-4 font-(family-name:--font-display) text-[calc(clamp(2.4rem,12vw,3.1rem)*var(--display-scale,1))] leading-[1.05] text-balance text-(--text) ${wrapAnywhere}`}
+          className={`@container mt-4 font-(family-name:--font-display) leading-[1.05] text-balance text-(--text) ${wrapAnywhere}`}
         >
           {coupleTitle.split(" & ").map((name, i) => (
             <Fragment key={i}>
               {i > 0 && <span className={ampersand}>&amp;</span>}
-              <span className="block">{name}</span>
+              <span className={`block ${coverNameSize(coupleTitle.split(" & "))}`}>{name}</span>
             </Fragment>
           ))}
         </p>
