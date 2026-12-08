@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { coupleTitle as titleOf } from "@/lib/content/couple";
+import { coupleNames, coupleTitle as titleOf } from "@/lib/content/couple";
 import type { InvitationContent } from "@/lib/content/schema";
 import type { Features } from "@/lib/packages/features";
 import { displayScale } from "@/lib/templates/fonts";
@@ -30,6 +30,8 @@ export type InvitationViewProps = {
   invitationId?: string;
   /** Show the invitation directly, with no "Buka Kad" screen (editor preview, tests). */
   skipOpening?: boolean;
+  /** "Kepada …" on the opening screen, when the link names a guest. */
+  guestName?: string;
 };
 
 /** A faint wash of the accent at the top and foot of the card, so it reads as paper, not a flat fill. */
@@ -54,6 +56,7 @@ export function InvitationView({
   features,
   invitationId,
   skipOpening = false,
+  guestName,
 }: InvitationViewProps) {
   const { extras } = content;
   // As in the Hero, the hosting side's child is named first.
@@ -119,7 +122,8 @@ export function InvitationView({
     >
       <OpeningGate
         variant={template.opening}
-        coupleTitle={coupleTitle}
+        names={coupleNames(content)}
+        guestName={guestName}
         artwork={template.artwork}
         skip={skipOpening}
       >

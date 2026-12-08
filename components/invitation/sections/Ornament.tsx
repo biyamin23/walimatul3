@@ -2,7 +2,16 @@
  * The divider between sections: a template's own divider artwork when it has
  * one, otherwise a hairline rule with a small four-petal flower in the accent.
  */
-export function Ornament({ src, className = "" }: { src?: string; className?: string }) {
+export function Ornament({
+  src,
+  className = "",
+  color = "text-(--accent)",
+}: {
+  src?: string;
+  className?: string;
+  /** Colour class for the fallback flower; callers outside a template pass one with a fallback. */
+  color?: string;
+}) {
   if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- template artwork, decorative
@@ -18,8 +27,6 @@ export function Ornament({ src, className = "" }: { src?: string; className?: st
       />
     );
   }
-  // Callers outside a template (ThankYou) bring their own colour with a fallback.
-  const color = /(^|\s)text-/.test(className) ? "" : "text-(--accent)";
   return (
     <svg
       viewBox="0 0 200 24"

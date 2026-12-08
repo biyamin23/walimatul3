@@ -90,8 +90,14 @@ export const ampersand =
  * Script faces are set larger (--display-scale) so every template's names
  * carry the same weight. Literal class strings, for Tailwind's scanner.
  */
-export function coverNameSize(names: readonly string[]): string {
+export function coverNameSize(names: readonly string[], where: "hero" | "opening" = "hero"): string {
   const longest = Math.max(0, ...names.flatMap((n) => n.split(/\s+/)).map((w) => Array.from(w).length));
+  if (where === "opening") {
+    // The opening also holds the guest's name and the button: a step smaller.
+    if (longest <= 6) return "text-[calc(clamp(2.3rem,13cqw,3.1rem)*var(--display-scale,1))]";
+    if (longest <= 8) return "text-[calc(clamp(1.8rem,10.5cqw,2.5rem)*var(--display-scale,1))]";
+    return "text-[calc(clamp(1.6rem,9cqw,2.1rem)*var(--display-scale,1))]";
+  }
   if (longest <= 6) return "text-[calc(clamp(2.6rem,15cqw,3.6rem)*var(--display-scale,1))]";
   if (longest <= 8) return "text-[calc(clamp(1.9rem,11cqw,2.7rem)*var(--display-scale,1))]";
   return "text-[calc(clamp(1.7rem,9.5cqw,2.3rem)*var(--display-scale,1))]";

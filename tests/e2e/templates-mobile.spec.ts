@@ -103,6 +103,43 @@ for (const id of TEMPLATES) {
   });
 }
 
+const LONG_GUEST = "Yang Berbahagia Dato' Seri Haji Muhammad Syafiq Hakimi bin Abdul Rahman sekeluarga";
+
+for (const id of TEMPLATES) {
+  test(`${id} opening keeps long names and a long guest inside the cover's text area`, async ({ page }) => {
+    await page.goto(`/demo/${id}?sample=long&guest=${encodeURIComponent(LONG_GUEST)}`);
+    const button = page.getByRole("button", { name: "Buka Kad" });
+    await expect(button).toBeVisible();
+    await page.waitForTimeout(500); // fonts settle
+    const fit = await page.evaluate(() => {
+      const band = document.querySelector<HTMLElement>("[data-cover-band]")!;
+      const cs = getComputedStyle(band);
+      const r = band.getBoundingClientRect();
+      const area = {
+        top: r.top + parseFloat(cs.paddingTop),
+        bottom: r.bottom - parseFloat(cs.paddingBottom),
+      };
+      const parts = Array.from(band.querySelectorAll("[data-cover-content]")).map((el) => el.getBoundingClientRect());
+      return {
+        bandHeight: r.height,
+        viewport: window.innerHeight,
+        area,
+        top: Math.min(...parts.map((p) => p.top)),
+        bottom: Math.max(...parts.map((p) => p.bottom)),
+        parts: parts.length,
+      };
+    });
+    expect(fit.parts).toBe(3);
+    // The band did not have to grow (and scroll): everything fits the painting's empty space.
+    expect(fit.bandHeight, JSON.stringify(fit)).toBeLessThanOrEqual(fit.viewport + 1);
+    expect(fit.top, JSON.stringify(fit)).toBeGreaterThanOrEqual(fit.area.top - 1);
+    expect(fit.bottom, JSON.stringify(fit)).toBeLessThanOrEqual(fit.area.bottom + 1);
+    await expect(button).toBeInViewport();
+    await button.click();
+    await expect(page.locator("#invitation-title")).toBeVisible();
+  });
+}
+
 test.describe("screenshots", () => {
   test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1 to regenerate");
   for (const id of TEMPLATES) {

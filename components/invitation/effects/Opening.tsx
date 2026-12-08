@@ -10,7 +10,8 @@ import { usePrefersReducedMotion } from "./shared";
 
 export type OpeningProps = {
   variant: OpeningVariant;
-  coupleTitle: string;
+  /** The couple's short names, hosting side first (coupleNames). */
+  names: readonly [string, string];
   guestName?: string;
   onOpen: () => void;
   /** Template artwork: the painted cover is the "envelope". Every variant is complete without it. */
@@ -32,7 +33,7 @@ const leave = (opening: boolean) => ({
  * couple's names in the painting's empty space. Each variant is one coded
  * scene of at most OPEN_MS, transform and opacity only; reduced motion skips it.
  */
-export function Opening({ variant, coupleTitle, guestName, onOpen, artwork = {} }: OpeningProps) {
+export function Opening({ variant, names, guestName, onOpen, artwork = {} }: OpeningProps) {
   const reduce = usePrefersReducedMotion();
   const [opening, setOpening] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -62,32 +63,41 @@ export function Opening({ variant, coupleTitle, guestName, onOpen, artwork = {} 
   const isOpening = opening && !reduce;
   const text = (
     <TextBand artwork={artwork} opening={isOpening}>
-      <div>
+      <div data-cover-content="">
         <p className={eyebrow}>Walimatul Urus</p>
         <p id={titleId} className="sr-only">
-          {coupleTitle}
+          {names.join(" & ")}
         </p>
-        {/* Set like the hero: one name per line, the "&" between in italic. */}
+        {/* Set like the hero, a step smaller: one name per line, the "&" between in italic. */}
         <p
           aria-hidden="true"
-          className={`@container mt-4 font-(family-name:--font-display) leading-[1.05] text-balance text-(--text) ${wrapAnywhere}`}
+          className={`@container mt-3 font-(family-name:--font-display) leading-[1.05] text-balance text-(--text) ${wrapAnywhere}`}
         >
-          {coupleTitle.split(" & ").map((name, i) => (
+          {names.map((name, i) => (
             <Fragment key={i}>
               {i > 0 && <span className={ampersand}>&amp;</span>}
-              <span className={`block ${coverNameSize(coupleTitle.split(" & "))}`}>{name}</span>
+              <span className={`block ${coverNameSize(names, "opening")}`}>{name}</span>
             </Fragment>
           ))}
         </p>
       </div>
       {guestName ? (
-        <p className="text-base text-(--muted)">
+        <p data-cover-content="" className="w-full text-base text-(--muted)">
           Kepada
-          <span className={`mt-1 block text-xl text-(--text) ${wrapAnywhere}`}>{guestName}</span>
+          {/* Two lines at most: a long name must not push the button off the art's empty space. */}
+          <span className={`mt-0.5 line-clamp-2 text-xl leading-snug text-(--text) ${wrapAnywhere}`}>
+            {guestName}
+          </span>
         </p>
       ) : null}
       {variant === "envelope" && <Seal opening={isOpening} />}
-      <button ref={buttonRef} type="button" onClick={open} className={`${primaryButton} min-w-40 tracking-wide`}>
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={open}
+        data-cover-content=""
+        className={`${primaryButton} min-w-40 tracking-wide`}
+      >
         Buka Kad
       </button>
     </TextBand>
@@ -112,19 +122,31 @@ export function Opening({ variant, coupleTitle, guestName, onOpen, artwork = {} 
  */
 const stage = "relative mx-auto h-full w-[min(100%,calc(100dvh*9/16))]";
 
+/**
+ * The text, set in the cover's empty area. The area is padding on a column at
+ * least as tall as the screen, so content that does not fit (a very long name
+ * on a short phone) grows the column and scrolls rather than spilling onto the
+ * painting or pushing "Buka Kad" out of reach.
+ */
 function TextBand({ artwork, opening, children }: { artwork: TemplateArtwork; opening: boolean; children: ReactNode }) {
   const { top, bottom, side } = coverAreaOf(artwork);
-  const band: CSSProperties = { top: `${top}%`, bottom: `${bottom}%`, left: `${side}%`, right: `${side}%` };
+  const band: CSSProperties = {
+    paddingTop: `calc(100dvh * ${top / 100})`,
+    paddingBottom: `calc(100dvh * ${bottom / 100})`,
+    paddingInline: `${side}%`,
+  };
   return (
-    <div className="pointer-events-none absolute inset-0 z-10">
-      <div className={stage}>
-        <motion.div
-          {...leave(opening)}
-          className="pointer-events-auto absolute flex flex-col items-center justify-center gap-7"
-          style={band}
-        >
-          {children}
-        </motion.div>
+    <div className="absolute inset-0 z-10 overflow-y-auto overscroll-contain">
+      {/* padding-inline % resolves against this column, not the whole screen */}
+      <div className="mx-auto flex min-h-full w-[min(100%,calc(100dvh*9/16))]">
+        <div className="flex w-full flex-col" style={band} data-cover-band="">
+          <motion.div
+            {...leave(opening)}
+            className="my-auto flex flex-col items-center gap-[clamp(0.75rem,3dvh,1.5rem)]"
+          >
+            {children}
+          </motion.div>
+        </div>
       </div>
     </div>
   );
@@ -162,7 +184,7 @@ function Seal({ opening }: { opening: boolean }) {
       initial={false}
       animate={opening ? { scale: 0.4, opacity: 0 } : { scale: 1, opacity: 1 }}
       transition={{ duration: 0.25, ease }}
-      className="-my-2 flex size-12 items-center justify-center rounded-full bg-(--accent) text-(--accent-text) shadow-[0_2px_8px_color-mix(in_srgb,var(--text)_30%,transparent)]"
+      className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-full bg-(--accent) text-(--accent-text) shadow-[0_2px_8px_color-mix(in_srgb,var(--text)_30%,transparent)]"
     >
       <svg viewBox="0 0 24 24" className="size-7">
         <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeOpacity="0.5" />

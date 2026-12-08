@@ -61,7 +61,16 @@ async function Demo({
   const fixture = sample && sample in SAMPLES ? SAMPLES[sample as keyof typeof SAMPLES] : sampleContent;
   const content = demoContent(fixture, await requestOrigin());
   const template = await loadTemplate(await params, sp);
-  return <InvitationView content={content} template={template} features={getFeatures("eksklusif")} />;
+  // ?guest= previews the "Kepada …" line of the opening screen (and lets e2e test long names).
+  const guest = one(sp.guest)?.trim().slice(0, 80) || undefined;
+  return (
+    <InvitationView
+      content={content}
+      template={template}
+      features={getFeatures("eksklusif")}
+      guestName={guest}
+    />
+  );
 }
 
 export default function Page(props: PageProps<"/demo/[templateId]">) {

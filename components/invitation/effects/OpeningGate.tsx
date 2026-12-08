@@ -7,7 +7,8 @@ import { Opening } from "./Opening";
 
 type Props = {
   variant: OpeningVariant;
-  coupleTitle: string;
+  /** The couple's short names, hosting side first. */
+  names: readonly [string, string];
   guestName?: string;
   artwork?: TemplateArtwork;
   /** Show the invitation directly (tests, editor preview). */
@@ -16,7 +17,7 @@ type Props = {
 };
 
 /** Holds the invitation behind the Opening screen, inert, until the guest opens it. */
-export function OpeningGate({ variant, coupleTitle, guestName, artwork, skip, children }: Props) {
+export function OpeningGate({ variant, names, guestName, artwork, skip, children }: Props) {
   const [open, setOpen] = useState(skip);
   const openedByGuest = useRef(false);
 
@@ -32,7 +33,7 @@ export function OpeningGate({ variant, coupleTitle, guestName, artwork, skip, ch
       {!open && (
         <Opening
           variant={variant}
-          coupleTitle={coupleTitle}
+          names={names}
           guestName={guestName}
           artwork={artwork}
           onOpen={() => {

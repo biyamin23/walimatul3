@@ -65,7 +65,7 @@ describe("Opening", () => {
   it('shows the couple and "Buka Kad"; clicking calls onOpen after the animation', () => {
     vi.useFakeTimers();
     const onOpen = vi.fn();
-    render(<Opening variant="envelope" coupleTitle="Aiman & Aisyah" onOpen={onOpen} />);
+    render(<Opening variant="envelope" names={["Aiman", "Aisyah"]} onOpen={onOpen} />);
 
     expect(screen.getByText("Aiman & Aisyah")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Buka Kad" }));
@@ -79,7 +79,7 @@ describe("Opening", () => {
     vi.useFakeTimers();
     const onOpen = vi.fn();
     const { unmount } = render(
-      <Opening variant={variant} coupleTitle="Aiman & Aisyah" guestName="Pak Long" onOpen={onOpen} />,
+      <Opening variant={variant} names={["Aiman", "Aisyah"]} guestName="Pak Long" onOpen={onOpen} />,
     );
     const button = screen.getByRole("button", { name: "Buka Kad" });
 
@@ -100,7 +100,7 @@ describe("Opening", () => {
   it("with reduced motion, opens immediately", () => {
     mockReducedMotion(true);
     const onOpen = vi.fn();
-    render(<Opening variant="doors" coupleTitle="Aiman & Aisyah" onOpen={onOpen} />);
+    render(<Opening variant="doors" names={["Aiman", "Aisyah"]} onOpen={onOpen} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Buka Kad" }));
     expect(onOpen).toHaveBeenCalledTimes(1);
