@@ -16,6 +16,7 @@ import { Gallery } from "./sections/Gallery";
 import { Hero } from "./sections/Hero";
 import { Hosts } from "./sections/Hosts";
 import { Ornament } from "./sections/Ornament";
+import { Rsvp } from "./sections/Rsvp";
 import { SalamKaut, hasSalamKaut } from "./sections/SalamKaut";
 import { Video } from "./sections/Video";
 
@@ -77,7 +78,7 @@ export function InvitationView({
     });
   }
 
-  // ── Slot: Task 10 inserts Rsvp here. ──
+  sections.push({ key: "rsvp", node: <Rsvp invitationId={invitationId} /> });
 
   if (content.contacts.length > 0) {
     sections.push({ key: "contacts", node: <Contacts contacts={content.contacts} /> });
