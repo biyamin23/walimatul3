@@ -1,0 +1,7 @@
+node_modules/
+.next/
+.superpowers/
+.agents/
+.data/
+.env*
+!.env.example
