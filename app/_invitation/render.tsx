@@ -54,6 +54,8 @@ export async function invitationMetadata(by: By): Promise<Metadata> {
   return {
     title,
     description,
+    // Shared privately by link; previews still work, search engines stay out.
+    robots: { index: false, follow: false },
     openGraph: { title, description, type: "website", locale: "ms_MY" },
     twitter: { card: "summary_large_image", title, description },
   };

@@ -4,12 +4,12 @@ import { expect, test } from "@playwright/test";
 // (Next streams for browsers, so a 404 there is a 200 with noindex + not-found UI).
 const scraper = { "user-agent": "facebookexternalhit/1.1" };
 
-test("premium slug renders with og:title", async ({ request }) => {
+test("premium slug renders with og:title and is not indexed", async ({ request }) => {
   const res = await request.get("/aiman-aisyah", { headers: scraper });
   expect(res.status()).toBe(200);
-  expect(await res.text()).toContain(
-    '<meta property="og:title" content="Walimatul Urus Aiman &amp; Aisyah"/>',
-  );
+  const html = await res.text();
+  expect(html).toContain('<meta property="og:title" content="Walimatul Urus Aiman &amp; Aisyah"/>');
+  expect(html).toContain('<meta name="robots" content="noindex, nofollow"/>');
 });
 
 test("basic code page shows branding after opening", async ({ page }) => {

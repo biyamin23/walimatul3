@@ -11,6 +11,7 @@ import {
   Pinyon_Script,
   Spectral,
 } from "next/font/google";
+import { siteOrigin } from "@/lib/site";
 import "./globals.css";
 
 // Every font in lib/templates/fonts.ts FONT_CHOICES, exposed as its cssVar.
@@ -98,7 +99,7 @@ const fontVariables = [
   .join(" ");
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteOrigin()),
   title: "walimatul.my — Kad Kahwin Digital",
   description: "Kad kahwin digital yang cantik, mudah dikongsi di WhatsApp.",
 };
