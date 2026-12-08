@@ -70,7 +70,7 @@ export async function submitRsvp(db: Db, input: unknown, now: Date = new Date())
         .update(rsvps)
         .set({ name, phone, attending, pax, updatedAt: now })
         .where(and(eq(rsvps.id, rsvpId), eq(rsvps.invitationId, invitationId)))
-        .returning({ id: rsvps.id });
+        .returning();
       if (own) return { ok: true, rsvpId: own.id };
     }
 
@@ -94,7 +94,7 @@ export async function submitRsvp(db: Db, input: unknown, now: Date = new Date())
     const [created] = await tx
       .insert(rsvps)
       .values({ invitationId, name, phone, attending, pax })
-      .returning({ id: rsvps.id });
+      .returning();
     return { ok: true, rsvpId: created.id };
   });
 }
