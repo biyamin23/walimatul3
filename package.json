@@ -11,7 +11,8 @@
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "seed:templates": "tsx scripts/seed.ts --templates-only"
   },
   "dependencies": {
     "date-fns": "^4.4.0",

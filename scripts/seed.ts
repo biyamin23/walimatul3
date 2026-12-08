@@ -12,9 +12,16 @@ const demos: { shortCode: string; slug: string | null; templateId: string; packa
   { shortCode: "aiman001", slug: "aiman-aisyah", templateId: "mawar", package: "premium" },
 ];
 
+// `npm run seed:templates` (production) passes --templates-only: no demo invitations.
+const templatesOnly = process.argv.includes("--templates-only");
+
 async function main() {
   const db = await getDb();
   await seedDefaultTemplates(db);
+  if (templatesOnly) {
+    console.log("Seeded templates.");
+    return;
+  }
   const weddingDate = weddingDateOf(sampleContent);
   for (const d of demos) {
     const values = {
@@ -44,4 +51,9 @@ main()
     console.error(e);
     process.exitCode = 1;
   })
-  .finally(() => closeDb());
+  .finally(() =>
+    closeDb().catch((e) => {
+      console.error(e);
+      process.exitCode = 1;
+    }),
+  );
