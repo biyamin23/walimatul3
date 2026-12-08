@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
     ],
   },
   turbopack: {
+    // A stray lockfile above this folder must not be taken as the workspace root.
+    root: __dirname,
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
