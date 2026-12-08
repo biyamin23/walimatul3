@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { InvitationView } from "@/components/invitation/InvitationView";
 import {
@@ -16,6 +17,8 @@ export async function generateMetadata({
   params,
   searchParams,
 }: PageProps<"/demo/[templateId]">): Promise<Metadata> {
+  // Explicitly request-time: the DB driver reads Date.now(), which cacheComponents rejects while prerendering.
+  await connection();
   // Resolving the template here lets scrapers get a real 404 for unknown ids.
   await loadTemplate(await params, await searchParams);
   return { title: "Demo templat", robots: { index: false } };
@@ -39,6 +42,7 @@ async function Demo({
   params,
   searchParams,
 }: Pick<PageProps<"/demo/[templateId]">, "params" | "searchParams">) {
+  await connection();
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const sample = one(sp.sample);
