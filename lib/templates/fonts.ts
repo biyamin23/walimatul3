@@ -6,8 +6,8 @@
  */
 export const FONT_CHOICES = [
   { key: "cormorant-garamond", label: "Cormorant Garamond", cssVar: "--font-cormorant-garamond", role: "both" },
-  { key: "pinyon-script", label: "Pinyon Script", cssVar: "--font-pinyon-script", role: "display" },
-  { key: "italianno", label: "Italianno", cssVar: "--font-italianno", role: "display" },
+  { key: "pinyon-script", label: "Pinyon Script", cssVar: "--font-pinyon-script", role: "display", scale: 1.1 },
+  { key: "italianno", label: "Italianno", cssVar: "--font-italianno", role: "display", scale: 1.4 },
   { key: "amiri", label: "Amiri", cssVar: "--font-amiri", role: "both" },
   { key: "marcellus", label: "Marcellus", cssVar: "--font-marcellus", role: "display" },
   { key: "bodoni-moda", label: "Bodoni Moda", cssVar: "--font-bodoni-moda", role: "display" },
@@ -20,6 +20,8 @@ export const FONT_CHOICES = [
   label: string;
   cssVar: `--font-${string}`;
   role: "display" | "body" | "both";
+  /** Script faces with a small x-height are drawn this much larger, so names match in presence. */
+  scale?: number;
 }[];
 
 export type FontChoice = (typeof FONT_CHOICES)[number];
@@ -30,4 +32,10 @@ export const FONT_KEYS = FONT_CHOICES.map((f) => f.key) as [FontKey, ...FontKey[
 
 export function getFontChoice(key: string): FontChoice | undefined {
   return FONT_CHOICES.find((f) => f.key === key);
+}
+
+/** How much larger than the base size this display face should be set (1 for most). */
+export function displayScale(key: string): number {
+  const f = getFontChoice(key);
+  return f && "scale" in f ? f.scale : 1;
 }

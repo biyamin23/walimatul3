@@ -118,6 +118,29 @@ describe("templateDefinitionSchema", () => {
   });
 });
 
+describe("cover artwork", () => {
+  it("every launch template has a cover pair, a divider and a text area under /templates/<id>/", () => {
+    for (const t of defaultTemplates) {
+      expect(t.artwork.cover).toBe(`/templates/${t.id}/cover.webp`);
+      expect(t.artwork.coverSm).toBe(`/templates/${t.id}/cover-sm.webp`);
+      expect(t.artwork.divider).toBe(`/templates/${t.id}/divider.svg`);
+      const a = t.artwork.coverArea!;
+      expect(a.top + a.bottom).toBeLessThan(70);
+    }
+  });
+
+  it("rejects a cover area that leaves no room for text", () => {
+    const area = { top: 60, bottom: 10, side: 10 };
+    expect(
+      templateDefinitionSchema.safeParse({ ...melati, artwork: { ...melati.artwork, coverArea: area } })
+        .success,
+    ).toBe(false);
+    expect(
+      templateDefinitionSchema.safeParse({ ...melati, artwork: { cover: "javascript:alert(1)" } }).success,
+    ).toBe(false);
+  });
+});
+
 describe("FONT_CHOICES", () => {
   it("has 8 to 10 unique fonts with matching css variables", () => {
     expect(FONT_CHOICES.length).toBeGreaterThanOrEqual(8);

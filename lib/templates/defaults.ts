@@ -1,9 +1,24 @@
-import type { TemplateDefinition } from "./types";
+import type { CoverArea, TemplateArtwork, TemplateDefinition } from "./types";
+
+/**
+ * Each launch template's files under public/templates/<id>/: the owner's painted
+ * cover (two sizes) and a hand-drawn SVG section divider. `area` is where that
+ * painting leaves room for the names, measured on the cover itself.
+ */
+function artworkFor(id: string, area: CoverArea): TemplateArtwork {
+  const dir = `/templates/${id}`;
+  return {
+    cover: `${dir}/cover.webp`,
+    coverSm: `${dir}/cover-sm.webp`,
+    coverArea: area,
+    divider: `${dir}/divider.svg`,
+  };
+}
 
 /**
  * The six launch templates. Seed data for the templates table (Task 7), not a
  * runtime registry: the app reads templates from the database so the owner can
- * add more from the admin screen. Artwork is supplied later by the owner.
+ * add more from the admin screen.
  */
 export const defaultTemplates: TemplateDefinition[] = [
   {
@@ -20,7 +35,7 @@ export const defaultTemplates: TemplateDefinition[] = [
       accentText: "#fbfcf8",
     },
     fonts: { display: "italianno", body: "eb-garamond" },
-    artwork: {},
+    artwork: artworkFor("melati", { top: 20, bottom: 22, side: 20 }),
     opening: "envelope",
     ambient: "petals",
   },
@@ -38,7 +53,7 @@ export const defaultTemplates: TemplateDefinition[] = [
       accentText: "#fffbea",
     },
     fonts: { display: "marcellus", body: "jost" },
-    artwork: {},
+    artwork: artworkFor("kenanga", { top: 36, bottom: 8, side: 14 }),
     opening: "fade",
     ambient: "leaves",
   },
@@ -56,7 +71,7 @@ export const defaultTemplates: TemplateDefinition[] = [
       accentText: "#ffffff",
     },
     fonts: { display: "fraunces", body: "spectral" },
-    artwork: {},
+    artwork: artworkFor("teratai", { top: 6, bottom: 40, side: 16 }),
     opening: "curtain",
     ambient: "none",
   },
@@ -74,7 +89,7 @@ export const defaultTemplates: TemplateDefinition[] = [
       accentText: "#fffdf7",
     },
     fonts: { display: "pinyon-script", body: "cormorant-garamond" },
-    artwork: {},
+    artwork: artworkFor("cempaka", { top: 20, bottom: 20, side: 17 }),
     opening: "doors",
     ambient: "sparkle",
   },
@@ -92,7 +107,7 @@ export const defaultTemplates: TemplateDefinition[] = [
       accentText: "#3b1220",
     },
     fonts: { display: "bodoni-moda", body: "eb-garamond" },
-    artwork: {},
+    artwork: artworkFor("mawar", { top: 25, bottom: 22, side: 19 }),
     opening: "envelope",
     ambient: "petals",
   },
@@ -110,7 +125,7 @@ export const defaultTemplates: TemplateDefinition[] = [
       accentText: "#132038",
     },
     fonts: { display: "amiri", body: "amiri" },
-    artwork: {},
+    artwork: artworkFor("seroja", { top: 28, bottom: 18, side: 18, monogram: false }),
     opening: "doors",
     ambient: "sparkle",
   },

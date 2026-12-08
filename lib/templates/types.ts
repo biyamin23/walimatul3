@@ -16,13 +16,37 @@ export type ThemeTokens = {
   accentText: string;
 };
 
+/**
+ * Where a cover painting leaves room for text, as percentages of the 9:16
+ * cover: clear space below `top`, above `bottom` (both from the edges) and
+ * inside `side` on the left and right.
+ */
+export type CoverArea = {
+  top: number;
+  bottom: number;
+  side: number;
+  /** Draw the couple's initials above the names (off when the art has its own medallion). */
+  monogram?: boolean;
+};
+
+export type TemplateArtwork = {
+  /** 9:16 painted cover (1080×1920), the first screen and the opening. */
+  cover?: string;
+  /** The same cover at 720×1280, for phones with a lower pixel ratio. */
+  coverSm?: string;
+  coverArea?: CoverArea;
+  hero?: string;
+  divider?: string;
+  pattern?: string;
+};
+
 export type TemplateDefinition = {
   id: string;
   name: string;
   tier: TemplateTier;
   colors: ThemeTokens;
   fonts: { display: FontKey; body: FontKey };
-  artwork: { hero?: string; divider?: string; pattern?: string };
+  artwork: TemplateArtwork;
   opening: OpeningVariant;
   ambient: AmbientVariant;
 };

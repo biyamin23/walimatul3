@@ -18,6 +18,15 @@ const artworkRef = z
     "Pautan gambar tidak sah",
   );
 
+const percent = z.number().min(0).max(45);
+
+const coverAreaSchema = z.object({
+  top: percent,
+  bottom: percent,
+  side: z.number().min(0).max(30),
+  monogram: z.boolean().optional(),
+});
+
 const colorsSchema = z.object({
   bg: hex,
   surface: hex,
@@ -35,6 +44,9 @@ export const templateDefinitionSchema = z
     colors: colorsSchema,
     fonts: z.object({ display: z.enum(FONT_KEYS), body: z.enum(FONT_KEYS) }),
     artwork: z.object({
+      cover: artworkRef.optional(),
+      coverSm: artworkRef.optional(),
+      coverArea: coverAreaSchema.optional(),
       hero: artworkRef.optional(),
       divider: artworkRef.optional(),
       pattern: artworkRef.optional(),
