@@ -20,7 +20,8 @@
 - Live until: Basic 30 days after the wedding date (then deleted); Premium 3 months after the event; Eksklusif 12 months after the event.
 - All dates and times are Malaysia time (`Asia/Kuala_Lumpur`, UTC+8, no DST); servers run in UTC.
 - 6 launch templates: 3 `basic` tier, 3 `premium` tier.
-- Every page must fit a 360 px-wide phone with no horizontal scroll.
+- **Mobile-first:** every component is written for a 360 px-wide phone first (base styles = phone), then enhanced with `sm:`/`md:`/`lg:` breakpoints; no horizontal scroll at 360 px; tap targets at least 44×44 px; body text at least 16 px.
+- **Templates are database rows**, validated by `templateDefinitionSchema`; the 6 launch templates are seeded. The owner's admin screen for adding templates is built in Plan 6 on top of `upsertTemplate`.
 - Owner-supplied AI artwork goes in `public/templates/<templateId>/`; until supplied, templates use CSS/SVG placeholders.
 
 ## Review Focus
@@ -239,10 +240,10 @@ expect(ics.split("\r\n")[0]).toBe("BEGIN:VCALENDAR");
 
 ---
 
-### Task 6: Template registry and themes
+### Task 6: Template definitions, validation and the six launch themes
 
 **Files:**
-- Create: `lib/templates/types.ts`, `lib/templates/registry.ts`, `lib/templates/contrast.ts`
+- Create: `lib/templates/types.ts`, `lib/templates/schema.ts`, `lib/templates/fonts.ts`, `lib/templates/defaults.ts`, `lib/templates/theme.ts`, `lib/templates/contrast.ts`
 - Test: `tests/unit/templates.test.ts`
 
 **Interfaces:**
@@ -253,42 +254,56 @@ type TemplateTier = "basic" | "premium";
 type OpeningVariant = "envelope" | "doors" | "curtain" | "fade";
 type AmbientVariant = "petals" | "sparkle" | "leaves" | "none";
 type ThemeTokens = { bg: string; surface: string; text: string; muted: string; accent: string; accentText: string }; // hex
+type FontKey = (typeof FONT_CHOICES)[number]["key"];
 type TemplateDefinition = {
-  id: string; name: string; tier: TemplateTier;
-  colors: ThemeTokens;
-  fonts: { display: string; body: string };     // next/font family names
-  artwork: { hero?: string; divider?: string; pattern?: string }; // /templates/<id>/...
+  id: string;            // slug, /^[a-z0-9-]{2,40}$/
+  name: string;          // 1..40
+  tier: TemplateTier;
+  colors: ThemeTokens;   // each /^#[0-9a-f]{6}$/i
+  fonts: { display: FontKey; body: FontKey };
+  artwork: { hero?: string; divider?: string; pattern?: string }; // URL or /templates/<id>/... path
   opening: OpeningVariant; ambient: AmbientVariant;
 };
-templates: TemplateDefinition[]
-getTemplate(id: string): TemplateDefinition | undefined
+// fonts.ts — every font an admin may pick; all are preloaded in app/layout.tsx via next/font/google
+// as CSS variables, because next/font cannot load fonts chosen at runtime.
+FONT_CHOICES: readonly { key: string; label: string; cssVar: `--font-${string}`; role: "display" | "body" | "both" }[]
+templateDefinitionSchema: ZodType<TemplateDefinition>  // also refines: contrast(text,bg) ≥ 4.5,
+  // contrast(text,surface) ≥ 4.5, contrast(accentText,accent) ≥ 4.5, display font role ∈ {display,both},
+  // body font role ∈ {body,both}; failure message for contrast: "Warna teks sukar dibaca. Pilih warna yang lebih kontras."
+defaultTemplates: TemplateDefinition[]   // the 6 launch templates (seed data, not a runtime registry)
 canUseTemplate(t: TemplateDefinition, pkg: Package): boolean  // basic tier: all packages; premium tier: premium & eksklusif
-themeToCssVars(t: TemplateDefinition): Record<`--${string}`, string>  // --bg, --surface, --text, --muted, --accent, --accent-text
+themeToCssVars(t: TemplateDefinition): Record<`--${string}`, string>
+  // --bg, --surface, --text, --muted, --accent, --accent-text, --font-display, --font-body (var() of the chosen fonts)
 contrastRatio(a: string, b: string): number    // WCAG 2.1
 ```
 
-Template ids and tiers (names are Malay flowers): `melati`, `kenanga`, `teratai` (basic); `cempaka`, `mawar`, `seroja` (premium). Each uses a different opening variant where possible.
+Template ids and tiers (names are Malay flowers): `melati`, `kenanga`, `teratai` (basic); `cempaka`, `mawar`, `seroja` (premium). Each uses a different opening variant where possible. `FONT_CHOICES` holds 8–10 fonts (script, serif and sans options; all support Latin; at least one display font suits Jawi/Arabic-style headings is optional, not required).
 
 - [ ] **Step 1: Write failing tests**
 
 ```ts
-expect(templates).toHaveLength(6);
-expect(templates.filter(t => t.tier === "basic").map(t => t.id)).toEqual(["melati", "kenanga", "teratai"]);
-expect(new Set(templates.map(t => t.id)).size).toBe(6);
-for (const t of templates) {
-  expect(contrastRatio(t.colors.text, t.colors.bg)).toBeGreaterThanOrEqual(4.5);
-  expect(contrastRatio(t.colors.text, t.colors.surface)).toBeGreaterThanOrEqual(4.5);
-  expect(contrastRatio(t.colors.accentText, t.colors.accent)).toBeGreaterThanOrEqual(4.5);
-}
-expect(canUseTemplate(getTemplate("mawar")!, "basic")).toBe(false);
-expect(canUseTemplate(getTemplate("melati")!, "eksklusif")).toBe(true);
+expect(defaultTemplates).toHaveLength(6);
+expect(defaultTemplates.filter(t => t.tier === "basic").map(t => t.id)).toEqual(["melati", "kenanga", "teratai"]);
+expect(new Set(defaultTemplates.map(t => t.id)).size).toBe(6);
+for (const t of defaultTemplates) expect(templateDefinitionSchema.safeParse(t).success).toBe(true);
+const melati = defaultTemplates[0];
+const unreadable = { ...melati, colors: { ...melati.colors, text: "#eeeeee", bg: "#ffffff" } };
+const r = templateDefinitionSchema.safeParse(unreadable);
+expect(r.success).toBe(false);
+expect(JSON.stringify(r.error)).toContain("Warna teks sukar dibaca");
+expect(templateDefinitionSchema.safeParse({ ...melati, id: "Bad Id!" }).success).toBe(false);
+expect(templateDefinitionSchema.safeParse({ ...melati, fonts: { ...melati.fonts, display: "comic-sans" } }).success).toBe(false);
+expect(templateDefinitionSchema.safeParse({ ...melati, opening: "explode" }).success).toBe(false);
+expect(canUseTemplate(defaultTemplates.find(t => t.id === "mawar")!, "basic")).toBe(false);
+expect(canUseTemplate(melati, "eksklusif")).toBe(true);
+expect(themeToCssVars(melati)["--font-display"]).toMatch(/^var\(--font-/);
 expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 0);
 ```
 
 - [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Implement. Choose palettes and font pairs with the `frontend-design` skill: six clearly different moods (e.g. soft sage, dusty rose, ivory & gold, deep emerald, navy & champagne, terracotta). Load fonts with `next/font/google` in `app/layout.tsx` as CSS variables.
+- [ ] **Step 3:** Implement. Choose palettes and font pairs with the `frontend-design` skill: six clearly different moods (e.g. soft sage, dusty rose, ivory & gold, deep emerald, navy & champagne, terracotta). Preload every `FONT_CHOICES` font with `next/font/google` in `app/layout.tsx` (`display: "swap"`, subset `latin`) and expose each as its `cssVar` on `<html>`.
 - [ ] **Step 4:** Run → PASS.
-- [ ] **Step 5:** Commit `feat: template registry with six themes`.
+- [ ] **Step 5:** Commit `feat: template definitions, validation and six launch themes`.
 
 ---
 
