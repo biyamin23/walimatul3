@@ -307,18 +307,29 @@ expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 0);
 
 ---
 
-### Task 7: Database schema and invitation lookup
+### Task 7: Database schema, template store and invitation lookup
 
 **Files:**
-- Create: `lib/db/schema.ts`, `lib/db/client.ts`, `drizzle.config.ts`, `tests/helpers/db.ts`, `lib/invitations/queries.ts`
-- Test: `tests/unit/invitation-queries.test.ts`
+- Create: `lib/db/schema.ts`, `lib/db/client.ts`, `drizzle.config.ts`, `tests/helpers/db.ts`, `lib/templates/store.ts`, `lib/invitations/queries.ts`
+- Test: `tests/unit/template-store.test.ts`, `tests/unit/invitation-queries.test.ts`
 
 **Interfaces:**
-- Consumes: `InvitationContent`, `Package`, `computeExpiresAt`
+- Consumes: `InvitationContent`, `Package`, `computeExpiresAt`, `TemplateDefinition`, `templateDefinitionSchema`, `defaultTemplates`
 - Produces:
 
 ```ts
 // tables
+templates: { id: text pk /* TemplateDefinition.id */; definition: jsonb notNull /* full TemplateDefinition */;
+  status: text notNull default "draft" /* "draft" | "active" | "hidden" */; sortOrder: integer notNull default 0;
+  createdAt, updatedAt: timestamptz defaultNow }
+type TemplateStatus = "draft" | "active" | "hidden"
+type StoredTemplate = TemplateDefinition & { status: TemplateStatus; sortOrder: number }
+upsertTemplate(db: Db, input: unknown, opts?: { status?: TemplateStatus; sortOrder?: number })
+  : Promise<{ ok: true; template: StoredTemplate } | { ok: false; errors: string[] }>   // validates with templateDefinitionSchema
+listTemplates(db: Db, opts?: { includeInactive?: boolean }): Promise<StoredTemplate[]>  // default: active only, by sortOrder then name
+getTemplateById(db: Db, id: string, opts?: { includeInactive?: boolean }): Promise<StoredTemplate | null>
+  // default: active only (hidden/draft → null); rows whose definition fails the schema → null, never throw
+seedDefaultTemplates(db: Db): Promise<void>  // upserts defaultTemplates as active, sortOrder 10,20,…; idempotent
 invitations: { id: uuid pk defaultRandom; shortCode: varchar(8) unique notNull; slug: varchar(60) unique null;
   templateId: text notNull; package: text null /* Package */; status: text notNull default "draft"
   /* "draft" | "pending_payment" | "pending_review" | "live" */;
@@ -342,7 +353,17 @@ findInvitation(db: Db, by: { code: string } | { slug: string }, now?: Date): Pro
 
 Rules for `findInvitation`: no row, status ≠ `live`, or content failing schema → `not_found`; `live` and `now > expiresAt` → `expired` for premium/eksklusif, `not_found` for basic (its data is due for deletion); otherwise `live`. `coupleTitle` = `"<groomShort> & <brideShort>"`.
 
-- [ ] **Step 1: Write failing tests** (each test seeds rows via `createTestDb()`):
+An invitation whose template is hidden or deleted still renders: `findInvitation` does not check template status (the route falls back to `getTemplateById(db, id, { includeInactive: true })`, then to `defaultTemplates[0]`).
+
+- [ ] **Step 1a: Write failing template-store tests** (`createTestDb()` each):
+  - `seedDefaultTemplates` twice → `listTemplates` returns 6, ids in order `melati, kenanga, teratai, cempaka, mawar, seroja`
+  - `upsertTemplate(db, { ...melati, id: "dahlia", name: "Dahlia" })` → ok, status `"draft"`; not in `listTemplates(db)`; in `listTemplates(db, { includeInactive: true })`
+  - same call with `{ status: "active", sortOrder: 5 }` → listed first
+  - `upsertTemplate` with unreadable colours → `{ ok: false }` and `errors` contains `"Warna teks sukar dibaca. Pilih warna yang lebih kontras."`; nothing written
+  - upsert existing id with a new name → updated in place (still 6 rows)
+  - hidden template → `getTemplateById(db, id)` null; with `includeInactive` → found
+  - a row whose `definition` is `{}` → `getTemplateById` returns null, `listTemplates` skips it
+- [ ] **Step 1b: Write failing invitation-lookup tests** (each test seeds rows via `createTestDb()`):
   - live premium found by slug `aiman-aisyah` → `kind: "live"`, `invitation.content.couple.groomShort === "Aiman"`
   - live basic found by code `demo0001` → `kind: "live"`
   - unknown code → `not_found`
@@ -351,9 +372,9 @@ Rules for `findInvitation`: no row, status ≠ `live`, or content failing schema
   - basic past `expiresAt` → `not_found`
   - row whose content is `{}` → `not_found` (no throw)
 - [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Write the Drizzle schema, run `npm run db:generate` to create `drizzle/0000_*.sql`, implement `createTestDb` (PGlite + `migrate` from `drizzle-orm/pglite/migrator`), `getDb`, and `findInvitation`.
+- [ ] **Step 3:** Write the Drizzle schema, run `npm run db:generate` to create `drizzle/0000_*.sql`, implement `createTestDb` (PGlite + `migrate` from `drizzle-orm/pglite/migrator`), `getDb`, the template store and `findInvitation`.
 - [ ] **Step 4:** Run → PASS.
-- [ ] **Step 5:** Commit `feat: database schema and invitation lookup`.
+- [ ] **Step 5:** Commit `feat: database schema, template store and invitation lookup`.
 
 ---
 
@@ -459,10 +480,10 @@ expect(normalizeMyPhone("123")).toBeNull();
 - Test: `tests/unit/metadata.test.ts`, `tests/e2e/routes.spec.ts`
 
 **Interfaces:**
-- Consumes: `findInvitation`, `InvitationView`, `ThankYou`, `getTemplate`, `getFeatures`, fixtures
+- Consumes: `findInvitation`, `InvitationView`, `ThankYou`, `getTemplateById`, `defaultTemplates`, `getFeatures`, fixtures
 - Produces: `invitationTitle(c: InvitationContent): string` → `"Walimatul Urus Aiman & Aisyah"`; `invitationDescription(c): string` → `"<formatTarikhBM(weddingDateOf(c))> · <earliest event's venue.name>"`, e.g. `"Sabtu, 20 Mac 2027 · Dewan Seri Melati, Muar"`; `renderInvitation(lookup: InvitationLookup): JSX.Element` (live → view, expired → `ThankYou`, not_found → `notFound()`).
 
-Routes: `/k/[code]` and `/[slug]` look up by code/slug. `/demo/[templateId]?sample=long|minimal|three` renders the fixture with eksklusif features (unknown template → not found); demo pages are `noindex`. OG image 1200×630 with couple names, BM date and template colours/artwork. Not-found page text: "Kad tidak dijumpai" with a link to the home page. Seed script inserts live basic `demo0001` (template `melati`) and live premium slug `aiman-aisyah` (template `mawar`), with `expiresAt` from `computeExpiresAt`.
+Routes: `/k/[code]` and `/[slug]` look up by code/slug. `/demo/[templateId]?sample=long|minimal|three` loads the template with `getTemplateById` (active only; unknown, draft or hidden → not found; `?preview=1` includes drafts so the owner can preview a new template before activating it in Plan 6) and renders the fixture with eksklusif features; demo pages are `noindex`. OG image 1200×630 with couple names, BM date and template colours/artwork. Not-found page text: "Kad tidak dijumpai" with a link to the home page. Seed script runs `seedDefaultTemplates`, then inserts live basic `demo0001` (template `melati`) and live premium slug `aiman-aisyah` (template `mawar`), with `expiresAt` from `computeExpiresAt`.
 
 - [ ] **Step 1: Write failing tests**
   - unit: `invitationTitle(sampleContent)` = `"Walimatul Urus Aiman & Aisyah"`; `invitationDescription(sampleContent)` = `"Sabtu, 20 Mac 2027 · Dewan Seri Melati, Muar"`
@@ -508,5 +529,5 @@ Each is written when the previous phase is done, from the code as it then stands
 | 3 | Submit & pay (4–10 Jan) | Orders and `WM-xxxx` codes, payment page with TnG QR, receipt upload to storage, owner's Telegram bot (✅/❌, `/reset`), publish on approval, passcode on the order page, email delivery |
 | 4 | Couple dashboard (11–17 Jan) | Passcode login with lockout, edit after publish, RSVP list, share tools, passcode recovery |
 | 5 | Package features (18–31 Jan) | Ucapan, Excel export, custom slug, video, multiple events editing, personal guest links, upgrades (pay the difference) |
-| 6 | Admin & automation (1–7 Feb) | Admin panel, template management, expiry reminder emails, auto-expiry, Basic deletion and guest-data deletion jobs |
+| 6 | Admin & automation (1–7 Feb) | Mobile-first admin panel with owner login; **Templat** screen (add/edit with colour pickers, font list, artwork upload to storage, opening/ambient pickers, live phone preview via `/demo/<id>?preview=1`, Draft/Active/Hidden, reorder) on top of `upsertTemplate`; expiry reminder emails, auto-expiry, Basic deletion and guest-data deletion jobs |
 | 7 | Launch (8–10 Feb) | Landing page with live demos, pricing page, privacy policy (PDPA) |
