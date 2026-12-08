@@ -3,10 +3,14 @@ import type { InvitationContent } from "@/lib/content/schema";
 import type { Features } from "@/lib/packages/features";
 import { themeToCssVars } from "@/lib/templates/theme";
 import type { TemplateDefinition } from "@/lib/templates/types";
-import { formatTarikhBM, weddingDateOf } from "@/lib/time";
+import { formatTarikhBM, toMyt, weddingDateOf } from "@/lib/time";
 import { youtubeEmbedUrl } from "@/lib/youtube";
+import { Ambient } from "./effects/Ambient";
+import { MusicToggle } from "./effects/MusicToggle";
+import { OpeningGate } from "./effects/OpeningGate";
 import { Branding } from "./sections/Branding";
 import { Contacts } from "./sections/Contacts";
+import { Countdown } from "./sections/Countdown";
 import { EventDetails } from "./sections/EventDetails";
 import { Gallery } from "./sections/Gallery";
 import { Hero } from "./sections/Hero";
@@ -20,7 +24,7 @@ export type InvitationViewProps = {
   template: TemplateDefinition;
   features: Features;
   invitationId?: string;
-  /** Skip the opening screen (demo/preview/tests). No effect until Task 9 adds Opening. */
+  /** Show the invitation directly, with no "Buka Kad" screen (editor preview, tests). */
   skipOpening?: boolean;
 };
 
@@ -28,8 +32,20 @@ const chronological = (a: InvitationContent["events"][number], b: typeof a) =>
   `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`);
 
 /** The guest-facing invitation: a printed kad kahwin laid out for a phone. */
-export function InvitationView({ content, template, features, invitationId }: InvitationViewProps) {
+export function InvitationView({
+  content,
+  template,
+  features,
+  invitationId,
+  skipOpening = false,
+}: InvitationViewProps) {
   const { couple, extras } = content;
+  // As in the Hero, the hosting side's child is named first.
+  const coupleTitle =
+    content.hosts.side === "perempuan"
+      ? `${couple.brideShort} & ${couple.groomShort}`
+      : `${couple.groomShort} & ${couple.brideShort}`;
+  const musicUrl = features.music ? extras.musicUrl : undefined;
   const calendarTitle = `Walimatul Urus ${couple.groomShort} & ${couple.brideShort}`;
   const uidBase = invitationId ?? "demo";
   // Guests read events in date order; packages cap how many are shown.
@@ -52,8 +68,16 @@ export function InvitationView({ content, template, features, invitationId }: In
     })),
   ];
 
-  // ── Slot: Task 9 inserts Countdown here (and mounts Opening, Ambient and
-  // MusicToggle around <main>); Task 10 inserts Rsvp after it. ──
+  // Counts down to the first event shown.
+  if (features.countdown && events.length > 0) {
+    const first = events[0];
+    sections.push({
+      key: "countdown",
+      node: <Countdown target={toMyt(first.date, first.startTime)} />,
+    });
+  }
+
+  // ── Slot: Task 10 inserts Rsvp here. ──
 
   if (content.contacts.length > 0) {
     sections.push({ key: "contacts", node: <Contacts contacts={content.contacts} /> });
@@ -75,31 +99,40 @@ export function InvitationView({ content, template, features, invitationId }: In
       style={themeToCssVars(template) as CSSProperties}
       className="min-h-dvh overflow-x-clip bg-(--bg) font-(family-name:--font-body) text-base text-(--text) sm:px-6 sm:py-10"
     >
-      <main className="relative mx-auto w-full max-w-[480px] bg-(--surface) sm:rounded-md sm:shadow-[0_2px_48px_color-mix(in_srgb,var(--text)_10%,transparent)]">
-        {/* A double hairline frame, like the border of a printed kad. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-2.5 border border-[color-mix(in_srgb,var(--accent)_45%,transparent)] sm:rounded-sm"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-4 border border-[color-mix(in_srgb,var(--accent)_20%,transparent)]"
-        />
-        <div className="relative">
-          <Hero
-            content={content}
-            dateLabel={formatTarikhBM(weddingDateOf({ ...content, events }))}
-            artwork={template.artwork.hero}
+      <OpeningGate
+        variant={template.opening}
+        coupleTitle={coupleTitle}
+        artwork={{ hero: template.artwork.hero, pattern: template.artwork.pattern }}
+        skip={skipOpening}
+      >
+        <main className="relative mx-auto w-full max-w-[480px] bg-(--surface) sm:rounded-md sm:shadow-[0_2px_48px_color-mix(in_srgb,var(--text)_10%,transparent)]">
+          {/* A double hairline frame, like the border of a printed kad. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-2.5 border border-[color-mix(in_srgb,var(--accent)_45%,transparent)] sm:rounded-sm"
           />
-          {sections.map(({ key, node }) => (
-            <Fragment key={key}>
-              <Ornament src={divider} />
-              {node}
-            </Fragment>
-          ))}
-          {features.branding ? <Branding /> : <div className="h-8" />}
-        </div>
-      </main>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-4 border border-[color-mix(in_srgb,var(--accent)_20%,transparent)]"
+          />
+          <Ambient variant={template.ambient} />
+          <div className="relative">
+            <Hero
+              content={content}
+              dateLabel={formatTarikhBM(weddingDateOf({ ...content, events }))}
+              artwork={template.artwork.hero}
+            />
+            {sections.map(({ key, node }) => (
+              <Fragment key={key}>
+                <Ornament src={divider} />
+                {node}
+              </Fragment>
+            ))}
+            {features.branding ? <Branding /> : <div className={musicUrl ? "h-24" : "h-8"} />}
+          </div>
+        </main>
+        {musicUrl && <MusicToggle src={musicUrl} autoStart={!skipOpening} />}
+      </OpeningGate>
     </div>
   );
 }

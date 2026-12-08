@@ -1,4 +1,5 @@
 import type { InvitationContent } from "@/lib/content/schema";
+import { INVITATION_TITLE_ID } from "../effects/constants";
 import { wrapAnywhere } from "./ui";
 
 type Props = { content: InvitationContent; dateLabel: string; artwork?: string };
@@ -19,7 +20,12 @@ export function Hero({ content, dateLabel, artwork }: Props) {
       )}
       <p className="text-base leading-relaxed text-(--muted) italic">{greeting}</p>
       <p className="mt-10 text-lg tracking-wide text-(--muted)">Walimatul Urus</p>
-      <h1 className="mt-4 font-(family-name:--font-display) leading-[1.05] text-(--text)">
+      {/* Focus lands here after the opening; it is not a tab stop. */}
+      <h1
+        id={INVITATION_TITLE_ID}
+        tabIndex={-1}
+        className="mt-4 font-(family-name:--font-display) leading-[1.05] text-(--text) outline-none"
+      >
         <span className={`block text-[3.5rem] sm:text-[4rem] ${wrapAnywhere}`}>{names[0]}</span>
         <span className="my-1 block text-[2.25rem] text-(--accent)">&amp;</span>
         <span className={`block text-[3.5rem] sm:text-[4rem] ${wrapAnywhere}`}>{names[1]}</span>
