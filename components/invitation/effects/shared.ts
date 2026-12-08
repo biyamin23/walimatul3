@@ -17,8 +17,3 @@ function readReducedMotion() {
 export function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribeReducedMotion, readReducedMotion, () => false);
 }
-
-/** A tiling background layer from the template's pattern artwork, when it has one. */
-export function patternStyle(pattern?: string) {
-  return pattern ? { backgroundImage: `url(${JSON.stringify(pattern)})` } : undefined;
-}
