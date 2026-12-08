@@ -98,6 +98,7 @@ const fontVariables = [
   .join(" ");
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "walimatul.my — Kad Kahwin Digital",
   description: "Kad kahwin digital yang cantik, mudah dikongsi di WhatsApp.",
 };
