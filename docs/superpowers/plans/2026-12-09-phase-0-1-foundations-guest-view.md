@@ -301,7 +301,7 @@ expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 0);
 ```
 
 - [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Implement. Choose palettes and font pairs with the `frontend-design` skill: six clearly different moods (e.g. soft sage, dusty rose, ivory & gold, deep emerald, navy & champagne, terracotta). Preload every `FONT_CHOICES` font with `next/font/google` in `app/layout.tsx` (`display: "swap"`, subset `latin`) and expose each as its `cssVar` on `<html>`.
+- [ ] **Step 3:** Implement. Choose palettes and font pairs with the `frontend-design` skill: six clearly different moods (e.g. soft sage, dusty rose, ivory & gold, deep emerald, navy & champagne, terracotta). Register every `FONT_CHOICES` font with `next/font/google` in `app/layout.tsx` (`display: "swap"`, subset `latin`, `preload: false` so pages download only the fonts they use) and expose each as its `cssVar` on `<html>`.
 - [ ] **Step 4:** Run → PASS.
 - [ ] **Step 5:** Commit `feat: template definitions, validation and six launch themes`.
 
