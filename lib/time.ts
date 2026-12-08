@@ -18,6 +18,13 @@ export function formatTarikhBM(date: string): string {
   return `${DAYS[weekday]}, ${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+/** "2027-03-20" → { weekday: "Sabtu", day: 20, month: "Mac", year: 2027 }, for a set-piece date. */
+export function tarikhParts(date: string): { weekday: string; day: number; month: string; year: number } {
+  const [y, m, d] = date.split("-").map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return { weekday: DAYS[weekday], day: d, month: MONTHS[m - 1], year: y };
+}
+
 export function weddingDateOf(content: InvitationContent): string {
   return content.events.map((e) => e.date).reduce((a, b) => (b < a ? b : a));
 }

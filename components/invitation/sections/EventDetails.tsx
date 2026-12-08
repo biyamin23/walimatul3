@@ -1,6 +1,7 @@
 import type { InvitationEvent } from "@/lib/content/schema";
 import { googleCalendarUrl } from "@/lib/calendar";
-import { formatMasaBM, formatTarikhBM } from "@/lib/time";
+import { formatMasaBM } from "@/lib/time";
+import { DateMark } from "./DateMark";
 import { IcsButton } from "./IcsButton";
 import { Schedule } from "./Schedule";
 import { Venue } from "./Venue";
@@ -12,10 +13,11 @@ export function EventDetails({ event, calendarTitle, uid }: Props) {
   return (
     <section className="px-8 py-12 text-center">
       <h2 className={sectionHeading}>{event.title}</h2>
-      <p className="mt-6 text-xl">{formatTarikhBM(event.date)}</p>
-      <p className="mt-1 text-lg text-(--muted)">
-        {formatMasaBM(event.startTime)} – {formatMasaBM(event.endTime)}
-      </p>
+      <DateMark
+        date={event.date}
+        note={`${formatMasaBM(event.startTime)} – ${formatMasaBM(event.endTime)}`}
+        className="mt-7"
+      />
 
       <Venue venue={event.venue} />
       <Schedule items={event.schedule} />

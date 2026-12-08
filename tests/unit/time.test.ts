@@ -1,11 +1,16 @@
 import { describe, it, expect } from "vitest";
-import { toMyt, formatTarikhBM, formatMasaBM, weddingDateOf } from "@/lib/time";
+import { toMyt, formatTarikhBM, formatMasaBM, tarikhParts, weddingDateOf } from "@/lib/time";
 import { threeEventsContent } from "@/lib/content/fixtures";
 
 describe("time", () => {
   it("toMyt converts MYT to UTC", () => {
     expect(toMyt("2027-03-20", "11:00").toISOString()).toBe("2027-03-20T03:00:00.000Z");
   });
+  it("tarikhParts splits a date for the hero composition", () => {
+    expect(tarikhParts("2027-03-20")).toEqual({ weekday: "Sabtu", day: 20, month: "Mac", year: 2027 });
+    expect(tarikhParts("2027-08-01")).toEqual({ weekday: "Ahad", day: 1, month: "Ogos", year: 2027 });
+  });
+
   it("formatTarikhBM formats in Bahasa Malaysia", () => {
     expect(formatTarikhBM("2027-03-20")).toBe("Sabtu, 20 Mac 2027");
     expect(formatTarikhBM("2027-08-01")).toBe("Ahad, 1 Ogos 2027");

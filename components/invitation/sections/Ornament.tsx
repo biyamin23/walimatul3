@@ -2,17 +2,30 @@
  * The divider between sections: a template's own divider artwork when it has
  * one, otherwise a hairline rule with a small four-petal flower in the accent.
  */
-export function Ornament({ src, className = "text-(--accent)" }: { src?: string; className?: string }) {
+export function Ornament({ src, className = "" }: { src?: string; className?: string }) {
   if (src) {
-    // eslint-disable-next-line @next/next/no-img-element -- template artwork, decorative
-    return <img src={src} alt="" aria-hidden="true" className={`mx-auto h-8 w-auto ${className}`} />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- template artwork, decorative
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        width={240}
+        height={40}
+        loading="lazy"
+        decoding="async"
+        className={`mx-auto block h-10 w-60 max-w-[72%] object-contain ${className}`}
+      />
+    );
   }
+  // Callers outside a template (ThankYou) bring their own colour with a fallback.
+  const color = /(^|\s)text-/.test(className) ? "" : "text-(--accent)";
   return (
     <svg
       viewBox="0 0 200 24"
       aria-hidden="true"
       focusable="false"
-      className={`mx-auto block h-6 w-44 ${className}`}
+      className={`mx-auto block h-6 w-44 ${color} ${className}`}
     >
       <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round">
         <path d="M4 12h74M122 12h74" opacity="0.55" />

@@ -2,15 +2,17 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { coupleTitle as titleOf } from "@/lib/content/couple";
 import type { InvitationContent } from "@/lib/content/schema";
 import type { Features } from "@/lib/packages/features";
+import { displayScale } from "@/lib/templates/fonts";
 import { themeToCssVars } from "@/lib/templates/theme";
 import type { TemplateDefinition } from "@/lib/templates/types";
-import { formatTarikhBM, toMyt, weddingDateOf } from "@/lib/time";
+import { toMyt, weddingDateOf } from "@/lib/time";
 import { youtubeEmbedUrl } from "@/lib/youtube";
 import { Ambient } from "./effects/Ambient";
 import { MusicToggle } from "./effects/MusicToggle";
 import { OpeningGate } from "./effects/OpeningGate";
 import { Branding } from "./sections/Branding";
 import { Contacts } from "./sections/Contacts";
+import { KadFrame } from "./sections/Cover";
 import { Countdown } from "./sections/Countdown";
 import { EventDetails } from "./sections/EventDetails";
 import { Gallery } from "./sections/Gallery";
@@ -29,6 +31,18 @@ export type InvitationViewProps = {
   /** Show the invitation directly, with no "Buka Kad" screen (editor preview, tests). */
   skipOpening?: boolean;
 };
+
+/** A faint wash of the accent at the top and foot of the card, so it reads as paper, not a flat fill. */
+function paper(pattern?: string): CSSProperties {
+  return {
+    backgroundImage: [
+      "radial-gradient(120% 38rem at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%)",
+      "radial-gradient(120% 30rem at 50% 100%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%)",
+      // A template's own tiling texture, when it has one, under the wash.
+      ...(pattern ? [`url(${JSON.stringify(pattern)})`] : []),
+    ].join(", "),
+  };
+}
 
 const chronological = (a: InvitationContent["events"][number], b: typeof a) =>
   `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`);
@@ -95,39 +109,40 @@ export function InvitationView({
 
   return (
     <div
-      style={themeToCssVars(template) as CSSProperties}
+      style={
+        {
+          ...themeToCssVars(template),
+          "--display-scale": String(displayScale(template.fonts.display)),
+        } as CSSProperties
+      }
       className="min-h-dvh overflow-x-clip bg-(--bg) font-(family-name:--font-body) text-base text-(--text) sm:px-6 sm:py-10"
     >
       <OpeningGate
         variant={template.opening}
         coupleTitle={coupleTitle}
-        artwork={{ hero: template.artwork.hero, pattern: template.artwork.pattern }}
+        artwork={template.artwork}
         skip={skipOpening}
       >
-        <main className="relative mx-auto w-full max-w-[480px] bg-(--surface) sm:rounded-md sm:shadow-[0_2px_48px_color-mix(in_srgb,var(--text)_10%,transparent)]">
-          {/* A double hairline frame, like the border of a printed kad. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-2.5 border border-[color-mix(in_srgb,var(--accent)_45%,transparent)] sm:rounded-sm"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-4 border border-[color-mix(in_srgb,var(--accent)_20%,transparent)]"
-          />
+        <main className="relative mx-auto w-full max-w-[480px] overflow-hidden bg-(--surface) sm:rounded-md sm:shadow-[0_2px_48px_color-mix(in_srgb,var(--text)_10%,transparent)]">
           <Ambient variant={template.ambient} />
           <div className="relative">
             <Hero
               content={content}
-              dateLabel={formatTarikhBM(weddingDateOf({ ...content, events }))}
-              artwork={template.artwork.hero}
+              date={weddingDateOf({ ...content, events })}
+              artwork={template.artwork}
             />
-            {sections.map(({ key, node }) => (
-              <Fragment key={key}>
-                <Ornament src={divider} />
-                {node}
-              </Fragment>
-            ))}
-            {features.branding ? <Branding /> : <div className={musicUrl ? "h-24" : "h-8"} />}
+            {/* The card body: a soft wash of the accent at its ends, framed like a printed kad. */}
+            <div className="relative" style={paper(template.artwork.pattern)}>
+              <KadFrame className="top-0" />
+              {sections.map(({ key, node }, i) => (
+                <Fragment key={key}>
+                  {i > 0 && <Ornament src={divider} />}
+                  {node}
+                </Fragment>
+              ))}
+              <Ornament src={divider} className="mt-4" />
+              {features.branding ? <Branding /> : <div className={musicUrl ? "h-24" : "h-12"} />}
+            </div>
           </div>
         </main>
         {musicUrl && <MusicToggle src={musicUrl} autoStart={!skipOpening} />}
