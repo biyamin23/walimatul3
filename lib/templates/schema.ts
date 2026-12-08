@@ -20,12 +20,20 @@ const artworkRef = z
 
 const percent = z.number().min(0).max(45);
 
-const coverAreaSchema = z.object({
-  top: percent,
-  bottom: percent,
-  side: z.number().min(0).max(30),
-  monogram: z.boolean().optional(),
-});
+/** Together top and bottom may take at most this much of the cover: the rest is for the names. */
+export const MAX_COVER_MARGINS = 70;
+
+const coverAreaSchema = z
+  .object({
+    top: percent,
+    bottom: percent,
+    side: z.number().min(0).max(30),
+    monogram: z.boolean().optional(),
+  })
+  .refine((a) => a.top + a.bottom <= MAX_COVER_MARGINS, {
+    message: "Ruang teks pada kulit kad terlalu kecil.",
+    path: ["bottom"],
+  });
 
 const colorsSchema = z.object({
   bg: hex,
@@ -47,8 +55,10 @@ export const templateDefinitionSchema = z
       cover: artworkRef.optional(),
       coverSm: artworkRef.optional(),
       coverArea: coverAreaSchema.optional(),
+      /** @deprecated Superseded by `cover`; kept so stored template rows still validate. */
       hero: artworkRef.optional(),
       divider: artworkRef.optional(),
+      /** @deprecated Kept so stored template rows still validate; optional body texture. */
       pattern: artworkRef.optional(),
     }),
     opening: z.enum(OPENING_VARIANTS),

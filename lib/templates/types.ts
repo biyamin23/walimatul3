@@ -35,8 +35,10 @@ export type TemplateArtwork = {
   /** The same cover at 720×1280, for phones with a lower pixel ratio. */
   coverSm?: string;
   coverArea?: CoverArea;
+  /** @deprecated Superseded by `cover`; kept so stored template rows still validate. */
   hero?: string;
   divider?: string;
+  /** @deprecated Optional tiling texture under the card body; kept so stored template rows still validate. */
   pattern?: string;
 };
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/lib/templates/contrast";
 import { defaultTemplates } from "@/lib/templates/defaults";
 import { FONT_CHOICES } from "@/lib/templates/fonts";
-import { templateDefinitionSchema } from "@/lib/templates/schema";
+import { MAX_COVER_MARGINS, templateDefinitionSchema } from "@/lib/templates/schema";
 import { canUseTemplate, themeToCssVars } from "@/lib/templates/theme";
 
 const melati = defaultTemplates[0];
@@ -125,16 +125,22 @@ describe("cover artwork", () => {
       expect(t.artwork.coverSm).toBe(`/templates/${t.id}/cover-sm.webp`);
       expect(t.artwork.divider).toBe(`/templates/${t.id}/divider.svg`);
       const a = t.artwork.coverArea!;
-      expect(a.top + a.bottom).toBeLessThan(70);
+      expect(a.top + a.bottom).toBeLessThanOrEqual(MAX_COVER_MARGINS);
     }
   });
 
   it("rejects a cover area that leaves no room for text", () => {
-    const area = { top: 60, bottom: 10, side: 10 };
-    expect(
-      templateDefinitionSchema.safeParse({ ...melati, artwork: { ...melati.artwork, coverArea: area } })
-        .success,
-    ).toBe(false);
+    const withArea = (coverArea: object) =>
+      templateDefinitionSchema.safeParse({ ...melati, artwork: { ...melati.artwork, coverArea } });
+    // Each margin is within its own cap, but together they leave a 20% band.
+    const r = withArea({ top: 40, bottom: 40, side: 10 });
+    expect(r.success).toBe(false);
+    expect(JSON.stringify(r.error)).toContain("Ruang teks pada kulit kad terlalu kecil.");
+    expect(withArea({ top: 35, bottom: 35, side: 10 }).success).toBe(true);
+    expect(withArea({ top: 60, bottom: 0, side: 10 }).success).toBe(false);
+  });
+
+  it("rejects a non-https, non-template cover URL", () => {
     expect(
       templateDefinitionSchema.safeParse({ ...melati, artwork: { cover: "javascript:alert(1)" } }).success,
     ).toBe(false);
