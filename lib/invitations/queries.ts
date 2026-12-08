@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { coupleTitle } from "@/lib/content/couple";
 import { invitationContentSchema, type InvitationContent } from "@/lib/content/schema";
 import type { Db } from "@/lib/db/client";
 import { invitations } from "@/lib/db/schema";
@@ -35,8 +36,7 @@ export async function findInvitation(
 
   if (now > row.expiresAt) {
     if (row.package === "basic") return NOT_FOUND;
-    const { groomShort, brideShort } = content.data.couple;
-    return { kind: "expired", coupleTitle: `${groomShort} & ${brideShort}` };
+    return { kind: "expired", coupleTitle: coupleTitle(content.data) };
   }
   return {
     kind: "live",

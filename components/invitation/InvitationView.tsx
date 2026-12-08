@@ -1,4 +1,5 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { coupleTitle as titleOf } from "@/lib/content/couple";
 import type { InvitationContent } from "@/lib/content/schema";
 import type { Features } from "@/lib/packages/features";
 import { themeToCssVars } from "@/lib/templates/theme";
@@ -40,14 +41,11 @@ export function InvitationView({
   invitationId,
   skipOpening = false,
 }: InvitationViewProps) {
-  const { couple, extras } = content;
+  const { extras } = content;
   // As in the Hero, the hosting side's child is named first.
-  const coupleTitle =
-    content.hosts.side === "perempuan"
-      ? `${couple.brideShort} & ${couple.groomShort}`
-      : `${couple.groomShort} & ${couple.brideShort}`;
+  const coupleTitle = titleOf(content);
   const musicUrl = features.music ? extras.musicUrl : undefined;
-  const calendarTitle = `Walimatul Urus ${couple.groomShort} & ${couple.brideShort}`;
+  const calendarTitle = `Walimatul Urus ${coupleTitle}`;
   const uidBase = invitationId ?? "demo";
   // Guests read events in date order; packages cap how many are shown.
   const events = [...content.events].sort(chronological).slice(0, features.maxEvents);

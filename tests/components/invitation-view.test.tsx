@@ -142,6 +142,12 @@ describe("InvitationView", () => {
     expect(text).toContain("UID:inv-123-majlis-resepsi@walimatul.my");
   });
 
+  it("calendar title names the hosting side's child first", () => {
+    renderView(minimalContent, "premium");
+    const google = screen.getByRole("link", { name: "Google Calendar" });
+    expect(google.getAttribute("href")).toContain("Walimatul+Urus+Sofea+%26+Hafiz");
+  });
+
   it("shows salam kaut bank details", () => {
     renderView(sampleContent, "premium");
     expect(screen.getByText("Maybank")).toBeInTheDocument();

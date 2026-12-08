@@ -1,5 +1,5 @@
 /**
- * Every font an admin may pick for a template. All are preloaded in
+ * Every font an admin may pick for a template. All are registered (preload: false) in
  * app/layout.tsx via next/font/google and exposed as CSS variables on <html>,
  * because next/font cannot load fonts chosen at runtime. Adding a font here
  * means adding it to app/layout.tsx too.

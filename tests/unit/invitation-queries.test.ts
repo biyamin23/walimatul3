@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { sampleContent } from "@/lib/content/fixtures";
+import { minimalContent, sampleContent } from "@/lib/content/fixtures";
 import type { Db } from "@/lib/db/client";
 import { invitations } from "@/lib/db/schema";
 import { findInvitation } from "@/lib/invitations/queries";
@@ -49,6 +49,15 @@ describe("findInvitation", () => {
     expect(
       await findInvitation(db, { code: "prem0001" }, new Date("2027-06-21T00:00:00Z")),
     ).toEqual({ kind: "expired", coupleTitle: "Aiman & Aisyah" });
+  });
+
+  it("expired coupleTitle names the hosting side's child first", async () => {
+    await db
+      .insert(invitations)
+      .values({ ...base, content: minimalContent, shortCode: "prem0002", package: "premium" });
+    expect(
+      await findInvitation(db, { code: "prem0002" }, new Date("2027-06-21T00:00:00Z")),
+    ).toEqual({ kind: "expired", coupleTitle: "Sofea & Hafiz" });
   });
 
   it("returns not_found for basic past expiry", async () => {

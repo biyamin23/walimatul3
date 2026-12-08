@@ -1,3 +1,4 @@
+import { coupleNames } from "@/lib/content/couple";
 import type { InvitationContent } from "@/lib/content/schema";
 import { INVITATION_TITLE_ID } from "../effects/constants";
 import { wrapAnywhere } from "./ui";
@@ -5,12 +6,9 @@ import { wrapAnywhere } from "./ui";
 type Props = { content: InvitationContent; dateLabel: string; artwork?: string };
 
 export function Hero({ content, dateLabel, artwork }: Props) {
-  const { couple, hosts, greeting } = content;
+  const { greeting } = content;
   // The hosting family's child is named first, as on a printed kad.
-  const names =
-    hosts.side === "perempuan"
-      ? [couple.brideShort, couple.groomShort]
-      : [couple.groomShort, couple.brideShort];
+  const names = coupleNames(content);
 
   return (
     <header className="px-8 pt-16 pb-12 text-center sm:pt-20">
