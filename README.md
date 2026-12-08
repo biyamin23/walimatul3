@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# walimatul.my
 
-## Getting Started
+Digital wedding invitations (kad kahwin digital) for Malaysian couples, shared by link on
+WhatsApp. Guests open a mobile-first card in Bahasa Melayu, see the events, add them to their
+calendar and RSVP. This repository holds Phase 0–1: the foundations and the guest view.
 
-First, run the development server:
+Built with Next.js 16 (App Router, Cache Components), Tailwind CSS 4, Drizzle ORM on Postgres
+(Supabase in production, PGlite locally), Vitest and Playwright.
+
+## Requirements
+
+- Node.js 22
+- No database is needed for development: with `DATABASE_URL` unset the app uses an on-disk
+  PGlite database in `.data/pglite` and applies the migrations itself.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run seed   # templates + demo invitations (/k/demo0001, /aiman-aisyah)
+npm run dev    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Template demos are at `/demo/<templateId>` (melati, kenanga, teratai, cempaka, mawar, seroja).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test        # unit and component tests (Vitest)
+npm run e2e     # browser tests at 360 px (Playwright; seeds and starts the dev server)
+```
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+Copy `.env.example` to `.env.local` and fill in what you need.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres used by the app. In production: the Supabase transaction pooler (port 6543). Unset in development to use PGlite. Required in production. |
+| `DIRECT_URL` | Direct or session connection (Supabase port 5432), used by `npm run db:migrate`. Falls back to `DATABASE_URL`. |
+| `NEXT_PUBLIC_SITE_URL` | Public origin for link previews. Falls back to Vercel's production domain, then `https://walimatul.my`. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Database
 
-## Deploy on Vercel
+```bash
+npm run db:generate      # new migration from lib/db/schema.ts
+npm run db:migrate       # apply migrations (uses DIRECT_URL)
+npm run seed:templates   # production: seed the default templates only
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`npm run seed` also creates the demo invitations the e2e tests use; do not run it against
+production.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Design documents
+
+- Spec: [docs/superpowers/specs/2026-12-09-walimatul-design.md](docs/superpowers/specs/2026-12-09-walimatul-design.md)
+- Plan: [docs/superpowers/plans/2026-12-09-phase-0-1-foundations-guest-view.md](docs/superpowers/plans/2026-12-09-phase-0-1-foundations-guest-view.md)

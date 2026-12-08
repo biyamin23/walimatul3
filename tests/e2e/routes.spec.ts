@@ -44,3 +44,23 @@ test("og image is a png", async ({ request }) => {
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("image/png");
 });
+
+test("home page links to the six template demos", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "walimatul.my" })).toBeVisible();
+  await expect(
+    page.getByText("Kad kahwin digital yang cantik — akan dilancarkan tidak lama lagi."),
+  ).toBeVisible();
+  for (const [id, name] of [
+    ["melati", "Melati"],
+    ["kenanga", "Kenanga"],
+    ["teratai", "Teratai"],
+    ["cempaka", "Cempaka"],
+    ["mawar", "Mawar"],
+    ["seroja", "Seroja"],
+  ]) {
+    await expect(page.getByRole("link", { name })).toHaveAttribute("href", `/demo/${id}`);
+  }
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(360);
+});
