@@ -7,15 +7,25 @@ const WIDTH = 360;
 const url = (id: string, sample: string) =>
   `/demo/${id}${sample === "default" ? "" : `?sample=${sample}`}`;
 
-/** Collect real JS / React errors; resource-load failures (404 demo images) are ignored. */
+/**
+ * Collect JS / React errors. Third-party resource failures (e.g. the YouTube embed
+ * offline) are ignored, but the bundled demo gallery images must load.
+ */
 function trackErrors(page: Page) {
   const errors: string[] = [];
+  const isGallery = (url: string) => url.includes("/demo/gallery/");
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     const text = m.text();
-    if (/Failed to load resource/i.test(text)) return;
+    if (/Failed to load resource/i.test(text) && !isGallery(m.location().url)) return;
     errors.push(`console: ${text}`);
+  });
+  page.on("response", (r) => {
+    if (isGallery(r.url()) && r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`);
+  });
+  page.on("requestfailed", (r) => {
+    if (isGallery(r.url())) errors.push(`failed: ${r.url()}`);
   });
   return errors;
 }
@@ -75,6 +85,13 @@ for (const id of TEMPLATES) {
       expect(o.scrollWidth, `scrollWidth; offenders: ${o.offenders.join(" | ")}`).toBeLessThanOrEqual(WIDTH);
       expect(o.offenders, "elements past 360px").toEqual([]);
       expect(errors).toEqual([]);
+      if (sample === "default") {
+        const loaded = await page.$$eval('img[alt^="Galeri"]', (imgs) =>
+          imgs.map((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0),
+        );
+        expect(loaded.length).toBeGreaterThan(0);
+        expect(loaded.every(Boolean), "gallery images loaded").toBe(true);
+      }
     });
   }
 
