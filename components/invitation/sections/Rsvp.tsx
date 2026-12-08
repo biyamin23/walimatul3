@@ -1,9 +1,37 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { primaryButton, sectionHeading } from "./ui";
 
-type Status = { kind: "idle" } | { kind: "pending" } | { kind: "done" | "error"; message: string };
+type Status = { kind: "idle" } | { kind: "pending" } | { kind: "done" } | { kind: "error"; message: string };
+
+const THANKS = "Terima kasih! RSVP anda telah diterima.";
+const PDPA =
+  "Maklumat anda hanya dikongsi dengan pengantin untuk urusan majlis ini dan akan dipadam selepas tempoh kad tamat.";
+
+/** The answer this browser last sent, so a changed answer updates it (storage may be blocked). */
+const storageKey = (invitationId: string) => `walimatul:rsvp:${invitationId}`;
+
+function readRsvpId(invitationId: string): string | undefined {
+  try {
+    const raw = localStorage.getItem(storageKey(invitationId));
+    const value: unknown = raw ? JSON.parse(raw) : null;
+    if (value && typeof value === "object" && "rsvpId" in value && typeof value.rsvpId === "string") {
+      return value.rsvpId;
+    }
+  } catch {
+    // Storage unavailable or corrupt: submit as a new answer.
+  }
+  return undefined;
+}
+
+function storeRsvpId(invitationId: string, rsvpId: string) {
+  try {
+    localStorage.setItem(storageKey(invitationId), JSON.stringify({ rsvpId }));
+  } catch {
+    // Storage unavailable: the answer is saved, it just cannot be linked later.
+  }
+}
 
 const field =
   "mt-2 block min-h-12 w-full rounded-md border border-[color-mix(in_srgb,var(--text)_28%,transparent)] bg-(--bg) px-3 py-2 text-base text-(--text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)";
@@ -14,6 +42,15 @@ export function Rsvp({ invitationId }: { invitationId?: string }) {
   const [attending, setAttending] = useState(true);
   const [pax, setPax] = useState(1);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [rsvpId, setRsvpId] = useState<string>();
+  const confirmationRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const [focusTarget, setFocusTarget] = useState<"confirmation" | "form" | null>(null);
+
+  useEffect(() => {
+    if (focusTarget === "confirmation") confirmationRef.current?.focus();
+    if (focusTarget === "form") nameRef.current?.focus();
+  }, [focusTarget]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -23,6 +60,7 @@ export function Rsvp({ invitationId }: { invitationId?: string }) {
       return;
     }
     setStatus({ kind: "pending" });
+    const previousId = rsvpId ?? readRsvpId(invitationId);
     try {
       const res = await fetch("/api/rsvp", {
         method: "POST",
@@ -33,14 +71,20 @@ export function Rsvp({ invitationId }: { invitationId?: string }) {
           ...(phone.trim() ? { phone } : {}),
           attending,
           pax: attending ? pax : 1,
+          ...(previousId ? { rsvpId: previousId } : {}),
         }),
       });
-      const body = (await res.json()) as { ok: boolean; message?: string };
-      setStatus(
-        body.ok
-          ? { kind: "done", message: "Terima kasih! RSVP anda telah diterima." }
-          : { kind: "error", message: body.message ?? "Maaf, sila cuba lagi." },
-      );
+      const body = (await res.json()) as { ok: boolean; rsvpId?: string; message?: string };
+      if (body.ok) {
+        if (body.rsvpId) {
+          setRsvpId(body.rsvpId);
+          storeRsvpId(invitationId, body.rsvpId);
+        }
+        setStatus({ kind: "done" });
+        setFocusTarget("confirmation");
+      } else {
+        setStatus({ kind: "error", message: body.message ?? "Maaf, sila cuba lagi." });
+      }
     } catch {
       setStatus({ kind: "error", message: "Maaf, sila cuba lagi." });
     }
@@ -65,6 +109,35 @@ export function Rsvp({ invitationId }: { invitationId?: string }) {
     </label>
   );
 
+  if (status.kind === "done") {
+    return (
+      <section className="px-8 py-12 text-center">
+        <h2 className={sectionHeading}>RSVP</h2>
+        <div
+          ref={confirmationRef}
+          tabIndex={-1}
+          role="status"
+          className="mt-8 rounded-md border border-[color-mix(in_srgb,var(--accent)_45%,transparent)] px-6 py-8 outline-none"
+        >
+          <p className="text-lg">{THANKS}</p>
+          <p className="mt-3 text-base text-(--muted)">
+            {attending ? `Hadir · ${pax} orang` : "Tidak Hadir"}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setStatus({ kind: "idle" });
+              setFocusTarget("form");
+            }}
+            className="mt-6 min-h-12 rounded-full border border-(--accent) px-6 text-base text-(--text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+          >
+            Tukar jawapan
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="px-8 py-12 text-center">
       <h2 className={sectionHeading}>RSVP</h2>
@@ -77,6 +150,7 @@ export function Rsvp({ invitationId }: { invitationId?: string }) {
             minLength={2}
             maxLength={80}
             autoComplete="name"
+            ref={nameRef}
             value={name}
             onChange={(e) => setName(e.target.value)}
             className={field}
@@ -120,8 +194,9 @@ export function Rsvp({ invitationId }: { invitationId?: string }) {
         >
           Hantar RSVP
         </button>
+        <p className="text-center text-sm leading-relaxed text-(--muted)">{PDPA}</p>
         <div role="status" aria-live="polite" className="text-center text-base">
-          {(status.kind === "done" || status.kind === "error") && <p>{status.message}</p>}
+          {status.kind === "error" && <p>{status.message}</p>}
         </div>
       </form>
     </section>
