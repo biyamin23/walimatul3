@@ -17,6 +17,9 @@ export default defineConfig({
           environment: "node",
           include: ["tests/unit/**/*.test.{ts,tsx}"],
           setupFiles,
+          // Each PGlite-backed test boots a fresh in-memory Postgres; under a full
+          // parallel run that can exceed the 10 s default on slower machines.
+          hookTimeout: 30_000,
         },
       },
       {
