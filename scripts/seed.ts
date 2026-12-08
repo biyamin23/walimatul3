@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { sampleContent } from "@/lib/content/fixtures";
-import { getDb } from "@/lib/db/client";
+import { closeDb, getDb } from "@/lib/db/client";
 import { invitations } from "@/lib/db/schema";
 import { computeExpiresAt } from "@/lib/packages/expiry";
 import type { Package } from "@/lib/packages/features";
@@ -40,8 +40,8 @@ async function main() {
 }
 
 main()
-  .then(() => process.exit(0))
   .catch((e) => {
     console.error(e);
-    process.exit(1);
-  });
+    process.exitCode = 1;
+  })
+  .finally(() => closeDb());
