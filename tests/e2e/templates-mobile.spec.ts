@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const TEMPLATES = ["melati", "kenanga", "teratai", "cempaka", "mawar", "seroja"];
+const TEMPLATES = ["melati", "kenanga", "teratai", "cempaka", "mawar", "seroja", "sekolah"];
 const SAMPLES = ["default", "long", "minimal", "three"] as const;
 const WIDTH = 360;
 

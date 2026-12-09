@@ -8,8 +8,8 @@ import { canUseTemplate, themeToCssVars } from "@/lib/templates/theme";
 const melati = defaultTemplates[0];
 
 describe("defaultTemplates", () => {
-  it("has six uniquely named launch templates, three basic first", () => {
-    expect(defaultTemplates).toHaveLength(6);
+  it("has seven uniquely named launch templates, three basic first", () => {
+    expect(defaultTemplates).toHaveLength(7);
     expect(defaultTemplates.filter((t) => t.tier === "basic").map((t) => t.id)).toEqual([
       "melati",
       "kenanga",
@@ -19,8 +19,9 @@ describe("defaultTemplates", () => {
       "cempaka",
       "mawar",
       "seroja",
+      "sekolah",
     ]);
-    expect(new Set(defaultTemplates.map((t) => t.id)).size).toBe(6);
+    expect(new Set(defaultTemplates.map((t) => t.id)).size).toBe(7);
   });
 
   it("every template passes the schema", () => {
@@ -36,9 +37,9 @@ describe("defaultTemplates", () => {
     );
   });
 
-  it("has six distinct palettes", () => {
-    expect(new Set(defaultTemplates.map((t) => t.colors.bg)).size).toBe(6);
-    expect(new Set(defaultTemplates.map((t) => t.colors.accent)).size).toBe(6);
+  it("has distinct palettes", () => {
+    expect(new Set(defaultTemplates.map((t) => t.colors.bg)).size).toBe(7);
+    expect(new Set(defaultTemplates.map((t) => t.colors.accent)).size).toBe(7);
   });
 });
 

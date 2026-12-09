@@ -16,7 +16,7 @@ function artworkFor(id: string, area: CoverArea): TemplateArtwork {
 }
 
 /**
- * The six launch templates. Seed data for the templates table (Task 7), not a
+ * The launch templates. Seed data for the templates table (Task 7), not a
  * runtime registry: the app reads templates from the database so the owner can
  * add more from the admin screen.
  */
@@ -127,6 +127,24 @@ export const defaultTemplates: TemplateDefinition[] = [
     fonts: { display: "amiri", body: "amiri" },
     artwork: artworkFor("seroja", { top: 28, bottom: 18, side: 18, monogram: false }),
     opening: "doors",
+    ambient: "sparkle",
+  },
+  {
+    // School days: chalkboard green and chalk white, a soft rounded serif over a clean sans.
+    id: "sekolah",
+    name: "Sekolah",
+    tier: "premium",
+    colors: {
+      bg: "#34473a",
+      surface: "#3d5143",
+      text: "#f3eee2",
+      muted: "#ccd3c4",
+      accent: "#f0c9b8",
+      accentText: "#2a3a2f",
+    },
+    fonts: { display: "fraunces", body: "jost" },
+    artwork: artworkFor("sekolah", { top: 22, bottom: 18, side: 17 }),
+    opening: "fade",
     ambient: "sparkle",
   },
 ];

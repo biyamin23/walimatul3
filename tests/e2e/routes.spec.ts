@@ -58,6 +58,7 @@ test("home page links to the six template demos", async ({ page }) => {
     ["cempaka", "Cempaka"],
     ["mawar", "Mawar"],
     ["seroja", "Seroja"],
+    ["sekolah", "Sekolah"],
   ]) {
     await expect(page.getByRole("link", { name })).toHaveAttribute("href", `/demo/${id}`);
   }

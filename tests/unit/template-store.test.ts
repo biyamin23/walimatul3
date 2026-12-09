@@ -31,6 +31,7 @@ describe("template store", () => {
       "cempaka",
       "mawar",
       "seroja",
+      "sekolah",
     ]);
   });
 
@@ -66,7 +67,7 @@ describe("template store", () => {
     await seedDefaultTemplates(db);
     await upsertTemplate(db, { ...melati, name: "Melati Baru" }, { status: "active" });
     const list = await listTemplates(db, { includeInactive: true });
-    expect(list).toHaveLength(6);
+    expect(list).toHaveLength(defaultTemplates.length);
     expect(list.find((t) => t.id === "melati")?.name).toBe("Melati Baru");
   });
 
@@ -83,6 +84,6 @@ describe("template store", () => {
       .set({ definition: {} as never })
       .where(eq(templates.id, "melati"));
     expect(await getTemplateById(db, "melati")).toBeNull();
-    expect(await listTemplates(db)).toHaveLength(5);
+    expect(await listTemplates(db)).toHaveLength(defaultTemplates.length - 1);
   });
 });
