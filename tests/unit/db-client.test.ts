@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { closeDb, getDb } from "@/lib/db/client";
+import { closeDb, getDb, resolveDatabaseUrl } from "@/lib/db/client";
 
 // postgres.js connects lazily, so a placeholder URL never touches a real server.
 const PLACEHOLDER = "postgres://u:p@127.0.0.1:1/none";
@@ -57,5 +57,26 @@ describe("getDb in production", () => {
     vi.stubEnv("DATABASE_URL", "");
     vi.stubEnv("ALLOW_PGLITE", "");
     await expect(getDb()).rejects.toThrow("DATABASE_URL belum ditetapkan");
+  });
+});
+
+describe("resolveDatabaseUrl", () => {
+  const pooler = "postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:6543/postgres";
+
+  it("uses DATABASE_URL when the Supabase integration is not connected", () => {
+    expect(resolveDatabaseUrl({ DATABASE_URL: pooler })).toBe(pooler);
+  });
+
+  it("prefers the integration's POSTGRES_URL and drops its supa hint", () => {
+    const fromIntegration = `${pooler}?sslmode=require&supa=base-pooler.x`;
+    expect(
+      resolveDatabaseUrl({ POSTGRES_URL: fromIntegration, DATABASE_URL: "postgresql://stale" }),
+    ).toBe(`${pooler}?sslmode=require`);
+  });
+
+  it("ignores blank values and stray whitespace", () => {
+    expect(resolveDatabaseUrl({ POSTGRES_URL: " ", DATABASE_URL: `${pooler}
+` })).toBe(pooler);
+    expect(resolveDatabaseUrl({ DATABASE_URL: "" })).toBeUndefined();
   });
 });

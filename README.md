@@ -37,6 +37,7 @@ Copy `.env.example` to `.env.local` and fill in what you need.
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | Postgres used by the app. In production: the Supabase transaction pooler (port 6543). Unset in development to use PGlite. Required in production. |
+| `POSTGRES_URL` | Set automatically by the Supabase integration on Vercel. Used instead of `DATABASE_URL` when present, so the password is never copied by hand. |
 | `DIRECT_URL` | Direct or session connection (Supabase port 5432), used by `npm run db:migrate`. Falls back to `DATABASE_URL`. |
 | `NEXT_PUBLIC_SITE_URL` | Public origin for link previews. Falls back to Vercel's production domain, then `https://walimatul.my`. |
 

@@ -9,8 +9,26 @@ type Connection = { db: Db; close: () => Promise<void> };
 
 const globalForDb = globalThis as unknown as { __walimatulConn?: Promise<Connection> };
 
+/**
+ * The Postgres URL the app uses. POSTGRES_URL, set and kept in sync by the
+ * Supabase integration on Vercel, wins over a hand-entered DATABASE_URL so the
+ * password never has to be copied by hand. Drops the `supa` hint Supabase adds
+ * to that URL, which postgres.js would otherwise send to the server as a setting.
+ */
+export function resolveDatabaseUrl(env: Record<string, string | undefined>): string | undefined {
+  const raw = env.POSTGRES_URL?.trim() || env.DATABASE_URL?.trim();
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    url.searchParams.delete("supa");
+    return url.toString();
+  } catch {
+    return raw;
+  }
+}
+
 async function open(): Promise<Connection> {
-  const url = process.env.DATABASE_URL;
+  const url = resolveDatabaseUrl(process.env);
   if (url) {
     // Supabase's transaction pooler (port 6543) does not support prepared
     // statements, and each serverless instance should hold one connection.
