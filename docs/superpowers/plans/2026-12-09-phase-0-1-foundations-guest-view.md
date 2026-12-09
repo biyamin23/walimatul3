@@ -20,7 +20,8 @@
 - Live until: Basic 30 days after the wedding date (then deleted); Premium 3 months after the event; Eksklusif 12 months after the event.
 - All dates and times are Malaysia time (`Asia/Kuala_Lumpur`, UTC+8, no DST); servers run in UTC.
 - 6 launch templates: 3 `basic` tier, 3 `premium` tier.
-- Every page must fit a 360 px-wide phone with no horizontal scroll.
+- **Mobile-first:** every component is written for a 360 px-wide phone first (base styles = phone), then enhanced with `sm:`/`md:`/`lg:` breakpoints; no horizontal scroll at 360 px; tap targets at least 44×44 px; body text at least 16 px.
+- **Templates are database rows**, validated by `templateDefinitionSchema`; the 6 launch templates are seeded. The owner's admin screen for adding templates is built in Plan 6 on top of `upsertTemplate`.
 - Owner-supplied AI artwork goes in `public/templates/<templateId>/`; until supplied, templates use CSS/SVG placeholders.
 
 ## Review Focus
@@ -239,10 +240,10 @@ expect(ics.split("\r\n")[0]).toBe("BEGIN:VCALENDAR");
 
 ---
 
-### Task 6: Template registry and themes
+### Task 6: Template definitions, validation and the six launch themes
 
 **Files:**
-- Create: `lib/templates/types.ts`, `lib/templates/registry.ts`, `lib/templates/contrast.ts`
+- Create: `lib/templates/types.ts`, `lib/templates/schema.ts`, `lib/templates/fonts.ts`, `lib/templates/defaults.ts`, `lib/templates/theme.ts`, `lib/templates/contrast.ts`
 - Test: `tests/unit/templates.test.ts`
 
 **Interfaces:**
@@ -253,57 +254,82 @@ type TemplateTier = "basic" | "premium";
 type OpeningVariant = "envelope" | "doors" | "curtain" | "fade";
 type AmbientVariant = "petals" | "sparkle" | "leaves" | "none";
 type ThemeTokens = { bg: string; surface: string; text: string; muted: string; accent: string; accentText: string }; // hex
+type FontKey = (typeof FONT_CHOICES)[number]["key"];
 type TemplateDefinition = {
-  id: string; name: string; tier: TemplateTier;
-  colors: ThemeTokens;
-  fonts: { display: string; body: string };     // next/font family names
-  artwork: { hero?: string; divider?: string; pattern?: string }; // /templates/<id>/...
+  id: string;            // slug, /^[a-z0-9-]{2,40}$/
+  name: string;          // 1..40
+  tier: TemplateTier;
+  colors: ThemeTokens;   // each /^#[0-9a-f]{6}$/i
+  fonts: { display: FontKey; body: FontKey };
+  artwork: { hero?: string; divider?: string; pattern?: string }; // URL or /templates/<id>/... path
   opening: OpeningVariant; ambient: AmbientVariant;
 };
-templates: TemplateDefinition[]
-getTemplate(id: string): TemplateDefinition | undefined
+// fonts.ts — every font an admin may pick; all are preloaded in app/layout.tsx via next/font/google
+// as CSS variables, because next/font cannot load fonts chosen at runtime.
+FONT_CHOICES: readonly { key: string; label: string; cssVar: `--font-${string}`; role: "display" | "body" | "both" }[]
+templateDefinitionSchema: ZodType<TemplateDefinition>  // also refines: contrast(text,bg) ≥ 4.5,
+  // contrast(text,surface) ≥ 4.5, contrast(accentText,accent) ≥ 4.5, display font role ∈ {display,both},
+  // body font role ∈ {body,both}; failure message for contrast: "Warna teks sukar dibaca. Pilih warna yang lebih kontras."
+defaultTemplates: TemplateDefinition[]   // the 6 launch templates (seed data, not a runtime registry)
 canUseTemplate(t: TemplateDefinition, pkg: Package): boolean  // basic tier: all packages; premium tier: premium & eksklusif
-themeToCssVars(t: TemplateDefinition): Record<`--${string}`, string>  // --bg, --surface, --text, --muted, --accent, --accent-text
+themeToCssVars(t: TemplateDefinition): Record<`--${string}`, string>
+  // --bg, --surface, --text, --muted, --accent, --accent-text, --font-display, --font-body (var() of the chosen fonts)
 contrastRatio(a: string, b: string): number    // WCAG 2.1
 ```
 
-Template ids and tiers (names are Malay flowers): `melati`, `kenanga`, `teratai` (basic); `cempaka`, `mawar`, `seroja` (premium). Each uses a different opening variant where possible.
+Template ids and tiers (names are Malay flowers): `melati`, `kenanga`, `teratai` (basic); `cempaka`, `mawar`, `seroja` (premium). Each uses a different opening variant where possible. `FONT_CHOICES` holds 8–10 fonts (script, serif and sans options; all support Latin; at least one display font suits Jawi/Arabic-style headings is optional, not required).
 
 - [ ] **Step 1: Write failing tests**
 
 ```ts
-expect(templates).toHaveLength(6);
-expect(templates.filter(t => t.tier === "basic").map(t => t.id)).toEqual(["melati", "kenanga", "teratai"]);
-expect(new Set(templates.map(t => t.id)).size).toBe(6);
-for (const t of templates) {
-  expect(contrastRatio(t.colors.text, t.colors.bg)).toBeGreaterThanOrEqual(4.5);
-  expect(contrastRatio(t.colors.text, t.colors.surface)).toBeGreaterThanOrEqual(4.5);
-  expect(contrastRatio(t.colors.accentText, t.colors.accent)).toBeGreaterThanOrEqual(4.5);
-}
-expect(canUseTemplate(getTemplate("mawar")!, "basic")).toBe(false);
-expect(canUseTemplate(getTemplate("melati")!, "eksklusif")).toBe(true);
+expect(defaultTemplates).toHaveLength(6);
+expect(defaultTemplates.filter(t => t.tier === "basic").map(t => t.id)).toEqual(["melati", "kenanga", "teratai"]);
+expect(new Set(defaultTemplates.map(t => t.id)).size).toBe(6);
+for (const t of defaultTemplates) expect(templateDefinitionSchema.safeParse(t).success).toBe(true);
+const melati = defaultTemplates[0];
+const unreadable = { ...melati, colors: { ...melati.colors, text: "#eeeeee", bg: "#ffffff" } };
+const r = templateDefinitionSchema.safeParse(unreadable);
+expect(r.success).toBe(false);
+expect(JSON.stringify(r.error)).toContain("Warna teks sukar dibaca");
+expect(templateDefinitionSchema.safeParse({ ...melati, id: "Bad Id!" }).success).toBe(false);
+expect(templateDefinitionSchema.safeParse({ ...melati, fonts: { ...melati.fonts, display: "comic-sans" } }).success).toBe(false);
+expect(templateDefinitionSchema.safeParse({ ...melati, opening: "explode" }).success).toBe(false);
+expect(canUseTemplate(defaultTemplates.find(t => t.id === "mawar")!, "basic")).toBe(false);
+expect(canUseTemplate(melati, "eksklusif")).toBe(true);
+expect(themeToCssVars(melati)["--font-display"]).toMatch(/^var\(--font-/);
 expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 0);
 ```
 
 - [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Implement. Choose palettes and font pairs with the `frontend-design` skill: six clearly different moods (e.g. soft sage, dusty rose, ivory & gold, deep emerald, navy & champagne, terracotta). Load fonts with `next/font/google` in `app/layout.tsx` as CSS variables.
+- [ ] **Step 3:** Implement. Choose palettes and font pairs with the `frontend-design` skill: six clearly different moods (e.g. soft sage, dusty rose, ivory & gold, deep emerald, navy & champagne, terracotta). Register every `FONT_CHOICES` font with `next/font/google` in `app/layout.tsx` (`display: "swap"`, subset `latin`, `preload: false` so pages download only the fonts they use) and expose each as its `cssVar` on `<html>`.
 - [ ] **Step 4:** Run → PASS.
-- [ ] **Step 5:** Commit `feat: template registry with six themes`.
+- [ ] **Step 5:** Commit `feat: template definitions, validation and six launch themes`.
 
 ---
 
-### Task 7: Database schema and invitation lookup
+### Task 7: Database schema, template store and invitation lookup
 
 **Files:**
-- Create: `lib/db/schema.ts`, `lib/db/client.ts`, `drizzle.config.ts`, `tests/helpers/db.ts`, `lib/invitations/queries.ts`
-- Test: `tests/unit/invitation-queries.test.ts`
+- Create: `lib/db/schema.ts`, `lib/db/client.ts`, `drizzle.config.ts`, `tests/helpers/db.ts`, `lib/templates/store.ts`, `lib/invitations/queries.ts`
+- Test: `tests/unit/template-store.test.ts`, `tests/unit/invitation-queries.test.ts`
 
 **Interfaces:**
-- Consumes: `InvitationContent`, `Package`, `computeExpiresAt`
+- Consumes: `InvitationContent`, `Package`, `computeExpiresAt`, `TemplateDefinition`, `templateDefinitionSchema`, `defaultTemplates`
 - Produces:
 
 ```ts
 // tables
+templates: { id: text pk /* TemplateDefinition.id */; definition: jsonb notNull /* full TemplateDefinition */;
+  status: text notNull default "draft" /* "draft" | "active" | "hidden" */; sortOrder: integer notNull default 0;
+  createdAt, updatedAt: timestamptz defaultNow }
+type TemplateStatus = "draft" | "active" | "hidden"
+type StoredTemplate = TemplateDefinition & { status: TemplateStatus; sortOrder: number }
+upsertTemplate(db: Db, input: unknown, opts?: { status?: TemplateStatus; sortOrder?: number })
+  : Promise<{ ok: true; template: StoredTemplate } | { ok: false; errors: string[] }>   // validates with templateDefinitionSchema
+listTemplates(db: Db, opts?: { includeInactive?: boolean }): Promise<StoredTemplate[]>  // default: active only, by sortOrder then name
+getTemplateById(db: Db, id: string, opts?: { includeInactive?: boolean }): Promise<StoredTemplate | null>
+  // default: active only (hidden/draft → null); rows whose definition fails the schema → null, never throw
+seedDefaultTemplates(db: Db): Promise<void>  // upserts defaultTemplates as active, sortOrder 10,20,…; idempotent
 invitations: { id: uuid pk defaultRandom; shortCode: varchar(8) unique notNull; slug: varchar(60) unique null;
   templateId: text notNull; package: text null /* Package */; status: text notNull default "draft"
   /* "draft" | "pending_payment" | "pending_review" | "live" */;
@@ -327,7 +353,17 @@ findInvitation(db: Db, by: { code: string } | { slug: string }, now?: Date): Pro
 
 Rules for `findInvitation`: no row, status ≠ `live`, or content failing schema → `not_found`; `live` and `now > expiresAt` → `expired` for premium/eksklusif, `not_found` for basic (its data is due for deletion); otherwise `live`. `coupleTitle` = `"<groomShort> & <brideShort>"`.
 
-- [ ] **Step 1: Write failing tests** (each test seeds rows via `createTestDb()`):
+An invitation whose template is hidden or deleted still renders: `findInvitation` does not check template status (the route falls back to `getTemplateById(db, id, { includeInactive: true })`, then to `defaultTemplates[0]`).
+
+- [ ] **Step 1a: Write failing template-store tests** (`createTestDb()` each):
+  - `seedDefaultTemplates` twice → `listTemplates` returns 6, ids in order `melati, kenanga, teratai, cempaka, mawar, seroja`
+  - `upsertTemplate(db, { ...melati, id: "dahlia", name: "Dahlia" })` → ok, status `"draft"`; not in `listTemplates(db)`; in `listTemplates(db, { includeInactive: true })`
+  - same call with `{ status: "active", sortOrder: 5 }` → listed first
+  - `upsertTemplate` with unreadable colours → `{ ok: false }` and `errors` contains `"Warna teks sukar dibaca. Pilih warna yang lebih kontras."`; nothing written
+  - upsert existing id with a new name → updated in place (still 6 rows)
+  - hidden template → `getTemplateById(db, id)` null; with `includeInactive` → found
+  - a row whose `definition` is `{}` → `getTemplateById` returns null, `listTemplates` skips it
+- [ ] **Step 1b: Write failing invitation-lookup tests** (each test seeds rows via `createTestDb()`):
   - live premium found by slug `aiman-aisyah` → `kind: "live"`, `invitation.content.couple.groomShort === "Aiman"`
   - live basic found by code `demo0001` → `kind: "live"`
   - unknown code → `not_found`
@@ -336,9 +372,9 @@ Rules for `findInvitation`: no row, status ≠ `live`, or content failing schema
   - basic past `expiresAt` → `not_found`
   - row whose content is `{}` → `not_found` (no throw)
 - [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Write the Drizzle schema, run `npm run db:generate` to create `drizzle/0000_*.sql`, implement `createTestDb` (PGlite + `migrate` from `drizzle-orm/pglite/migrator`), `getDb`, and `findInvitation`.
+- [ ] **Step 3:** Write the Drizzle schema, run `npm run db:generate` to create `drizzle/0000_*.sql`, implement `createTestDb` (PGlite + `migrate` from `drizzle-orm/pglite/migrator`), `getDb`, the template store and `findInvitation`.
 - [ ] **Step 4:** Run → PASS.
-- [ ] **Step 5:** Commit `feat: database schema and invitation lookup`.
+- [ ] **Step 5:** Commit `feat: database schema, template store and invitation lookup`.
 
 ---
 
@@ -444,10 +480,10 @@ expect(normalizeMyPhone("123")).toBeNull();
 - Test: `tests/unit/metadata.test.ts`, `tests/e2e/routes.spec.ts`
 
 **Interfaces:**
-- Consumes: `findInvitation`, `InvitationView`, `ThankYou`, `getTemplate`, `getFeatures`, fixtures
+- Consumes: `findInvitation`, `InvitationView`, `ThankYou`, `getTemplateById`, `defaultTemplates`, `getFeatures`, fixtures
 - Produces: `invitationTitle(c: InvitationContent): string` → `"Walimatul Urus Aiman & Aisyah"`; `invitationDescription(c): string` → `"<formatTarikhBM(weddingDateOf(c))> · <earliest event's venue.name>"`, e.g. `"Sabtu, 20 Mac 2027 · Dewan Seri Melati, Muar"`; `renderInvitation(lookup: InvitationLookup): JSX.Element` (live → view, expired → `ThankYou`, not_found → `notFound()`).
 
-Routes: `/k/[code]` and `/[slug]` look up by code/slug. `/demo/[templateId]?sample=long|minimal|three` renders the fixture with eksklusif features (unknown template → not found); demo pages are `noindex`. OG image 1200×630 with couple names, BM date and template colours/artwork. Not-found page text: "Kad tidak dijumpai" with a link to the home page. Seed script inserts live basic `demo0001` (template `melati`) and live premium slug `aiman-aisyah` (template `mawar`), with `expiresAt` from `computeExpiresAt`.
+Routes: `/k/[code]` and `/[slug]` look up by code/slug. `/demo/[templateId]?sample=long|minimal|three` loads the template with `getTemplateById` (active only; unknown, draft or hidden → not found; `?preview=1` includes drafts so the owner can preview a new template before activating it in Plan 6) and renders the fixture with eksklusif features; demo pages are `noindex`. OG image 1200×630 with couple names, BM date and template colours/artwork. Not-found page text: "Kad tidak dijumpai" with a link to the home page. Seed script runs `seedDefaultTemplates`, then inserts live basic `demo0001` (template `melati`) and live premium slug `aiman-aisyah` (template `mawar`), with `expiresAt` from `computeExpiresAt`.
 
 - [ ] **Step 1: Write failing tests**
   - unit: `invitationTitle(sampleContent)` = `"Walimatul Urus Aiman & Aisyah"`; `invitationDescription(sampleContent)` = `"Sabtu, 20 Mac 2027 · Dewan Seri Melati, Muar"`
@@ -493,5 +529,5 @@ Each is written when the previous phase is done, from the code as it then stands
 | 3 | Submit & pay (4–10 Jan) | Orders and `WM-xxxx` codes, payment page with TnG QR, receipt upload to storage, owner's Telegram bot (✅/❌, `/reset`), publish on approval, passcode on the order page, email delivery |
 | 4 | Couple dashboard (11–17 Jan) | Passcode login with lockout, edit after publish, RSVP list, share tools, passcode recovery |
 | 5 | Package features (18–31 Jan) | Ucapan, Excel export, custom slug, video, multiple events editing, personal guest links, upgrades (pay the difference) |
-| 6 | Admin & automation (1–7 Feb) | Admin panel, template management, expiry reminder emails, auto-expiry, Basic deletion and guest-data deletion jobs |
+| 6 | Admin & automation (1–7 Feb) | Mobile-first admin panel with owner login; **Templat** screen (add/edit with colour pickers, font list, artwork upload to storage, opening/ambient pickers, live phone preview via `/demo/<id>?preview=1`, Draft/Active/Hidden, reorder) on top of `upsertTemplate`; expiry reminder emails, auto-expiry, Basic deletion and guest-data deletion jobs |
 | 7 | Launch (8–10 Feb) | Landing page with live demos, pricing page, privacy policy (PDPA) |
